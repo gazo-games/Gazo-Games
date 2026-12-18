@@ -123,21 +123,25 @@
     writeLocal(merged);
     if (remoteRevision) nativeSetItem.call(localStorage, revisionKey(user.id), String(remoteRevision));
     lastUserId = user.id;
-    await pushCloud(user.id); // Reaplica a visibilidade correta e mantém o conteúdo atualizado.
+    // Não reenvia os três blocos à nuvem em toda abertura do site.
+    // O envio continua ocorrendo quando há dados locais novos ou mudança de compartilhamento.
     return merged;
   }
 
   const originalLoad = window.load;
   window.load = async function () {
-    const { data: { user } } = await client.auth.getUser();
-    if (!user) { lastUserId = null; return originalLoad(); }
+    // Mostra imediatamente o que já está salvo neste aparelho.
+    // A consulta à nuvem acontece em segundo plano e atualiza a tela quando terminar.
+    originalLoad();
     try {
+      const { data: { user }, error: authError } = await client.auth.getUser();
+      if (authError) throw authError;
+      if (!user) { lastUserId = null; return; }
       await pullCloud(user);
       originalLoad();
     } catch (error) {
       console.error('GAZO cloud load:', error);
-      originalLoad();
-      toast('Não foi possível carregar a nuvem. Seus dados locais foram mantidos.');
+      toast('Não foi possível atualizar a nuvem. Seus dados locais foram mantidos.');
     }
   };
 
