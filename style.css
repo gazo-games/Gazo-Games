@@ -373,3 +373,8 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
   place-items:center;
   font-size:20px;
 }
+
+/* Controles de ordenação exibidos somente dentro do editor de listas. */
+.list-item-order{display:flex;align-items:center;gap:4px;}
+.list-item-order .icon-btn{min-width:30px;height:32px;padding:0 8px;font-size:16px;line-height:1;}
+.list-item-order .icon-btn:disabled{opacity:.3;cursor:not-allowed;}
