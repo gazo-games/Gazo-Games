@@ -24,10 +24,12 @@
   async function pushCloud(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
     const local = readLocal();
+    const { data: profile } = await client.from('profiles').select('share_content').eq('id', userId).maybeSingle();
+    const visibility = profile?.share_content ? 'friends' : 'private';
     const rows = [
-      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [] }, visibility: 'private' },
-      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility: 'private' },
-      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {} }, visibility: 'private' }
+      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [] }, visibility },
+      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },
+      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {} }, visibility }
     ];
     const serialized = JSON.stringify(rows);
     if (serialized.length > 1200000) {
@@ -89,6 +91,11 @@
       if (user) { lastUserId = user.id; await pushCloud(user.id); }
     }, 900);
   };
+
+  window.addEventListener('gazo:sharing-changed', async () => {
+    const { data: { user } } = await client.auth.getUser();
+    if (user) { lastUserId = user.id; await pushCloud(user.id); }
+  });
 
   // Ao voltar para a aba, busca alterações feitas em outro dispositivo.
   window.addEventListener('focus', async () => {
