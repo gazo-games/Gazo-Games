@@ -6,6 +6,7 @@
   let applyingCloud = false;
   let saveTimer = null;
   let lastUserId = null;
+  const revisionKey = userId => `gazo-sync-revision-${userId}`;
 
   const readLocal = () => {
     try { return JSON.parse(localStorage.getItem(window.gazoStorageKey || 'gameRankingData') || '{}'); }
@@ -38,6 +39,7 @@
     ];
     // Salva cada área separadamente: uma imagem grande em "Sobre Você"
     // não pode impedir que Ranking e Listas sejam sincronizados.
+    let newestServerRevision = 0;
     for (const row of rows) {
       const serialized = JSON.stringify(row);
       if (serialized.length > 8000000) {
@@ -51,19 +53,37 @@
       if (error || !data) {
         console.error('GAZO sync (' + row.content_type + '):', error);
         toast('Falha ao salvar ' + row.content_type + ' na nuvem: ' + (error?.message || 'nenhuma linha foi confirmada.'));
+      } else if (data.updated_at) {
+        newestServerRevision = Math.max(newestServerRevision, Date.parse(data.updated_at) || 0);
       }
     }
+    if (newestServerRevision) nativeSetItem.call(localStorage, revisionKey(userId), String(newestServerRevision));
   }
 
   async function pullCloud(user) {
     const { data, error } = await client.from('user_content')
-      .select('content_type,payload,visibility')
+      .select('content_type,payload,visibility,updated_at')
       .eq('user_id', user.id);
     if (error) throw error;
     const local = readLocal();
     if (!data || data.length === 0) {
       lastUserId = user.id;
       await pushCloud(user.id); // Migra os dados que já existirem neste navegador.
+      return local;
+    }
+    const remoteRevision = Math.max(...data.map(row => Date.parse(row.updated_at || '') || 0));
+    const localRevision = Number(localStorage.getItem(revisionKey(user.id)) || 0);
+    const remoteLists = data.find(row => row.content_type === 'lists')?.payload?.customLists;
+    const remoteAbout = data.find(row => row.content_type === 'about')?.payload?.aboutAnswers;
+    const hasLegacyLocalData = !localRevision && (
+      (Array.isArray(local.customLists) && local.customLists.length > 0 && (!Array.isArray(remoteLists) || remoteLists.length === 0)) ||
+      (local.aboutAnswers && Object.keys(local.aboutAnswers).length > 0 && (!remoteAbout || Object.keys(remoteAbout).length === 0))
+    );
+    // Preserva alterações locais ainda não sincronizadas, inclusive dados antigos
+    // de aparelhos que ainda não tinham marcador de revisão.
+    if ((localRevision > remoteRevision) || hasLegacyLocalData) {
+      lastUserId = user.id;
+      await pushCloud(user.id);
       return local;
     }
     const merged = { ...local };
@@ -76,6 +96,7 @@
       if (row.content_type === 'about' && row.payload?.aboutAnswers && typeof row.payload.aboutAnswers === 'object') merged.aboutAnswers = row.payload.aboutAnswers;
     }
     writeLocal(merged);
+    if (remoteRevision) nativeSetItem.call(localStorage, revisionKey(user.id), String(remoteRevision));
     lastUserId = user.id;
     await pushCloud(user.id); // Reaplica a visibilidade correta e mantém o conteúdo atualizado.
     return merged;
@@ -98,6 +119,8 @@
   Storage.prototype.setItem = function (key, value) {
     nativeSetItem.call(this, key, value);
     if (this !== localStorage || applyingCloud || !window.gazoStorageKey || key !== window.gazoStorageKey) return;
+    const currentUserId = lastUserId;
+    if (currentUserId) nativeSetItem.call(localStorage, revisionKey(currentUserId), String(Date.now()));
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       const { data: { user } } = await client.auth.getUser();
