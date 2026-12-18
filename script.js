@@ -344,7 +344,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   $auth('forgotPasswordBtn').addEventListener('click', () => setMode('recovery'));
   $auth('resendConfirmationBtn').addEventListener('click', async () => {
     const email = $auth('authEmail').value.trim();
-    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setMessage('Digite seu e-mail completo no campo acima.', true); $auth('authEmail').focus(); return; }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMessage('Digite seu e-mail completo no campo acima.', true); $auth('authEmail').focus(); return; }
     const button = $auth('resendConfirmationBtn'); button.disabled = true; setMessage('Enviando novo e-mail de confirmação...');
     try {
       const { error } = await authClient.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } });
@@ -380,11 +380,11 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
           setMode('login'); setMessage('Esse e-mail já foi usado. Se a confirmação ainda estiver pendente, use o botão Reenviar e-mail de confirmação.');
         } else { setMode('login'); setMessage('Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar. Se o link vencer, use Reenviar e-mail de confirmação.'); } 
       } else if (authMode === 'recovery') {
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Digite um e-mail válido para recuperar sua senha.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Digite um e-mail válido para recuperar sua senha.');
         const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
         if (error) throw error;
         setMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha.');
-      } else if (identifier.includes('@')) {
+      } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
         const { data, error } = await authClient.auth.signInWithPassword({ email: identifier, password });
         if (error) throw error; showApp(data.user);
       } else {
