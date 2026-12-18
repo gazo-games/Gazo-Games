@@ -219,11 +219,11 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   const setMode = (mode) => {
     authMode = mode; const signup = mode === 'signup', recovery = mode === 'recovery', newPassword = mode === 'newpassword';
     $auth('authHeading').textContent = recovery ? 'RECUPERAR SENHA' : newPassword ? 'NOVA SENHA' : signup ? 'CRIAR SUA CONTA' : 'BEM-VINDO DE VOLTA';
-    $auth('authSubtitle').textContent = recovery ? 'Vamos enviar um link para seu e-mail.' : newPassword ? 'Escolha uma nova senha para sua conta.' : signup ? 'Crie sua conta exclusiva do GAZO GAMES.' : 'Entre com seu e-mail ou nome de usuário.';
-    $auth('emailField').firstChild.textContent = signup || recovery ? 'E-mail' : 'E-mail ou nome de usuário';
-    $auth('authEmail').type = signup || recovery ? 'email' : 'text';
-    $auth('authEmail').placeholder = signup || recovery ? 'seuemail@exemplo.com' : 'Seu e-mail ou @usuário';
-    $auth('authEmail').autocomplete = signup || recovery ? 'email' : 'username';
+    $auth('authSubtitle').textContent = recovery ? 'Vamos enviar um link para seu e-mail.' : newPassword ? 'Escolha uma nova senha para sua conta.' : signup ? 'Crie sua conta exclusiva do GAZO GAMES.' : 'Entre com seu e-mail.';
+    $auth('emailField').firstChild.textContent = 'E-mail';
+    $auth('authEmail').type = 'email';
+    $auth('authEmail').placeholder = 'seuemail@exemplo.com';
+    $auth('authEmail').autocomplete = 'email';
     $auth('usernameField').hidden = !signup; $auth('confirmPasswordField').hidden = !(signup || newPassword);
     $auth('passwordField').hidden = recovery; $auth('forgotPasswordBtn').hidden = signup || recovery || newPassword;
     $auth('resendConfirmationBtn').hidden = signup || recovery || newPassword;
@@ -384,19 +384,15 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
         const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
         if (error) throw error;
         setMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha.');
-      } else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
-        const { data, error } = await authClient.auth.signInWithPassword({ email: identifier, password });
-        if (error) throw error; showApp(data.user);
       } else {
-        const { data, error } = await authClient.functions.invoke('username-login', { body: { username: identifier.replace(/^@/, '').toLowerCase(), password } });
-        if (error || !data?.access_token || !data?.refresh_token) throw new Error('Nome de usuário ou senha incorretos.');
-        const { data: sessionData, error: sessionError } = await authClient.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
-        if (sessionError) throw sessionError; showApp(sessionData.user);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Digite um e-mail válido.');
+        const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+        if (error) throw error; showApp(data.user);
       }
     } catch (error) {
       let message = error?.message || 'Não foi possível concluir. Tente novamente.';
       if (/duplicate key|unique constraint/i.test(message)) message = 'Esse nome de usuário já está em uso. Escolha outro.';
-      if (/invalid login credentials/i.test(message)) message = 'E-mail/nome de usuário ou senha incorretos.';
+      if (/invalid login credentials/i.test(message)) message = 'E-mail ou senha incorretos.';
       setMessage(message, true);
     } finally { submit.disabled = false; }
   });
