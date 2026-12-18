@@ -46,7 +46,8 @@
   }
   function renderAbout(payload) {
     const answers=getAnswers(payload);
-    const cards=questions.map((q,i)=>({q,v:answers[i]||{}})).filter(x=>String(x.v.answer||'').trim()||x.v.image).map(x=>'<article class="about-card"><h3>'+safe(x.q)+'</h3><p class="friend-about-answer">'+safe(x.v.answer||'')+'</p>'+(x.v.image?'<img class="about-image" src="'+safe(x.v.image)+'" alt="Imagem de '+safe(x.q)+'">':'')+'</article>').join('');
+    const profileQuestions=Array.isArray(payload?.aboutQuestions)&&payload.aboutQuestions.length?payload.aboutQuestions:questions;
+    const cards=profileQuestions.map((q,i)=>({q,v:answers[i]||{}})).filter(x=>String(x.v.answer||'').trim()||x.v.image).map(x=>'<article class="about-card"><h3>'+safe(x.q)+'</h3><p class="friend-about-answer">'+safe(x.v.answer||'')+'</p>'+(x.v.image?'<img class="about-image" src="'+safe(x.v.image)+'" alt="Imagem de '+safe(x.q)+'">':'')+'</article>').join('');
     return '<section class="friend-view-page" data-friend-page="about"><div class="profile-section-heading"><div><p class="eyebrow">IDENTIDADE GAMER</p><h1>Sobre Você</h1><p>Um pouco mais sobre os gostos deste jogador.</p></div></div><div class="about-grid">'+(cards||empty('Este jogador ainda não respondeu às perguntas do perfil.'))+'</div></section>';
   }
   function setTab(tab,host) {
