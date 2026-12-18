@@ -307,10 +307,10 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     profileDialog.showModal();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
-    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio').eq('id', user.id).single();
+    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
     $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
-    $auth('profileBio').value = data.bio || ''; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
   $auth('closeProfileDialog').addEventListener('click', () => profileDialog.close());
@@ -330,12 +330,14 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       avatarFile = await makeCroppedFile('avatar'); bannerFile = await makeCroppedFile('banner');
       const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
       const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
-      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, updated_at: new Date().toISOString() }).eq('id', user.id);
+      const share_content = $auth('profileShareContent').checked;
+      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, updated_at: new Date().toISOString() }).eq('id', user.id);
       if (error) throw error;
       savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
       const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
       const accountAvatar = $auth('accountMenu')?.querySelector('.account-avatar'); if (accountAvatar) { if (avatar_url) { accountAvatar.src = avatar_url; accountAvatar.hidden = false; } else { accountAvatar.removeAttribute('src'); accountAvatar.hidden = true; } }
       updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl);
+      window.dispatchEvent(new CustomEvent('gazo:sharing-changed'));
       profileMessage('Perfil salvo com sucesso!'); showToast('Perfil atualizado!');
       setTimeout(() => profileDialog.close(), 700);
     } catch (error) { profileMessage('Não foi possível salvar: ' + (error?.message || 'Erro desconhecido.'), true); }
@@ -462,7 +464,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     $f('incomingCount').textContent=incoming.length;$f('outgoingCount').textContent=outgoing.length;$f('friendsCount').textContent=friends.length;
     $f('incomingRequests').innerHTML=incoming.length?incoming.map(r=>{const p=byId.get(r.requester_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-primary btn-small" data-friend-action="accept" data-id="${r.id}">Aceitar</button><button class="btn btn-ghost btn-small" data-friend-action="decline" data-id="${r.id}">Recusar</button></div></article>`}).join(''):empty('Nenhuma solicitação recebida.');
     $f('outgoingRequests').innerHTML=outgoing.length?outgoing.map(r=>{const p=byId.get(r.addressee_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><span class="friend-pending">Pendente</span></article>`}).join(''):empty('Nenhuma solicitação enviada.');
-    $f('friendsList').innerHTML=friends.length?friends.map(r=>{const id=r.requester_id===user.id?r.addressee_id:r.requester_id,p=byId.get(id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><button class="btn btn-ghost btn-small" data-friend-action="remove" data-id="${r.id}">Remover</button></article>`}).join(''):empty('Você ainda não adicionou amigos.');
+    $f('friendsList').innerHTML=friends.length?friends.map(r=>{const id=r.requester_id===user.id?r.addressee_id:r.requester_id,p=byId.get(id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-ghost btn-small" data-view-profile="${id}">Ver perfil</button><button class="btn btn-ghost btn-small" data-friend-action="remove" data-id="${r.id}">Remover</button></div></article>`}).join(''):empty('Você ainda não adicionou amigos.');
   }
 
   async function searchPeople() {
@@ -487,7 +489,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
         else if(rel?.status==='pending'&&rel.requester_id===user.id) action='<span class="friend-state">Solicitação enviada</span>';
         else if(rel?.status==='pending') action='<span class="friend-state">Enviou uma solicitação</span>';
         else action=`<button class="btn btn-primary btn-small" data-friend-add="${p.id}">＋ Adicionar amigo</button>`;
-        return `<article class="friend-row search-person">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small>${p.bio?`<small class="friend-bio">${safe(p.bio)}</small>`:''}</div>${action}</article>`;
+        return `<article class="friend-row search-person">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small>${p.bio?`<small class="friend-bio">${safe(p.bio)}</small>`:''}</div><div class="friend-actions"><button class="btn btn-ghost btn-small" data-view-profile="${p.id}">Ver perfil</button>${action}</div></article>`;
       }).join('');
       setStatus(`${people.length} jogador(es) encontrado(s).`);
     } catch(error){setStatus(error.message||'Não foi possível pesquisar.',true);}
