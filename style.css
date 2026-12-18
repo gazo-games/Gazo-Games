@@ -290,3 +290,41 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
  .friend-view-page .friend-game-card .sub-stack{display:none}
  .friend-view-page .about-grid{grid-template-columns:1fr}
 }
+
+
+/* Ajustes solicitados: candidatos legíveis no perfil e Amigos ao lado de Meu perfil. */
+.friend-view-page .friend-game-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:16px}
+.friend-view-page .friend-game-card .game-layout{display:grid;grid-template-columns:38px minmax(0,1fr);gap:12px;align-items:center}
+.friend-view-page .friend-game-card .cover-wrap{width:100%;max-width:190px;justify-self:center;aspect-ratio:2/3}
+.friend-view-page .friend-game-card .game-title{font-size:16px;line-height:1.35;margin:13px 0 5px}
+.friend-candidates{margin-top:14px;padding-top:12px;border-top:1px solid #333;min-width:0}
+.friend-candidates-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:#aaa;font-size:10px;font-weight:900;letter-spacing:.12em}
+.friend-candidates-heading b{display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:#292929;color:#eee;font-size:10px;letter-spacing:0}
+.friend-candidate-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px}
+.friend-candidate-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1px solid #383838;border-radius:9px;background:#101010}
+.friend-view-page .friend-candidate-cover,.friend-candidate-placeholder{display:block;width:100%;height:auto;aspect-ratio:3/4;max-height:170px;object-fit:cover;background:#252525;border:0;border-radius:0}
+.friend-candidate-placeholder{display:grid;place-items:center;color:#aaa;font-size:30px;font-weight:900}
+.friend-candidate-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:8px;min-width:0}
+.friend-candidate-info strong{width:100%;color:#eee;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.friend-candidate-info .tier-badge{margin:0}
+.account-menu{display:grid;grid-template-columns:auto auto auto auto;grid-template-rows:auto auto;align-items:center;justify-items:center;gap:2px 8px;margin-left:4px;flex:none}
+.account-menu .account-avatar{grid-column:1;grid-row:1;width:34px;height:34px}
+.account-menu .account-label{grid-column:1;grid-row:2;max-width:90px;font-size:9px;line-height:1.1;text-align:center}
+.account-menu>#accountMenu button,.account-menu .btn{min-height:30px;padding:6px 9px;font-size:10px;white-space:nowrap}
+.account-menu .btn:nth-of-type(1){grid-column:2;grid-row:1 / span 2}
+.account-menu .account-friends-btn{grid-column:3;grid-row:1 / span 2}
+.account-menu .btn:last-of-type{grid-column:4;grid-row:1 / span 2}
+@media(max-width:760px){
+ .friend-view-page .friend-game-card{padding:10px}
+ .friend-view-page .friend-game-card .game-layout{grid-template-columns:30px minmax(0,1fr);gap:8px}
+ .friend-view-page .friend-game-card .cover-wrap{max-width:160px}
+ .friend-candidate-grid{grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:7px}
+ .friend-candidate-info{padding:6px}
+ .friend-candidate-info strong{font-size:10px}
+}
+@media(max-width:560px){
+ .account-menu{grid-template-columns:auto auto auto auto;gap:2px 5px}
+ .account-menu .btn{padding:6px 7px;font-size:9px}
+ .account-menu .account-label{display:none}
+ .account-menu .account-avatar{grid-row:1 / span 2;align-self:center}
+}
