@@ -46,6 +46,32 @@
         toast('A área ' + row.content_type + ' passou de 8 MB e não foi sincronizada. Reduza as imagens dessa área.');
         continue;
       }
+      // Nunca permite que um navegador sem dados apague uma área já preenchida na nuvem.
+      // Isso protege especialmente quando outro dispositivo ainda está carregando o armazenamento local.
+      if (row.content_type === 'lists' || row.content_type === 'about') {
+        const { data: current, error: readError } = await client.from('user_content')
+          .select('payload')
+          .eq('user_id', userId)
+          .eq('content_type', row.content_type)
+          .maybeSingle();
+        if (readError) {
+          console.error('GAZO sync preflight (' + row.content_type + '):', readError);
+          toast('Não foi possível confirmar os dados de ' + row.content_type + '. Mantive a nuvem protegida.');
+          continue;
+        }
+        const outgoingEmpty = row.content_type === 'lists'
+          ? !row.payload.customLists.length
+          : !Object.keys(row.payload.aboutAnswers).length;
+        const cloudPayload = current?.payload || {};
+        const cloudHasData = row.content_type === 'lists'
+          ? Array.isArray(cloudPayload.customLists) && cloudPayload.customLists.length > 0
+          : cloudPayload.aboutAnswers && Object.keys(cloudPayload.aboutAnswers).length > 0;
+        if (outgoingEmpty && cloudHasData) {
+          console.warn('GAZO sync: envio vazio bloqueado para ' + row.content_type);
+          toast('Protegi seus dados de ' + row.content_type + ' que já estavam na nuvem.');
+          continue;
+        }
+      }
       const { data, error } = await client.from('user_content')
         .upsert(row, { onConflict: 'user_id,content_type' })
         .select('content_type,updated_at')
