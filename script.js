@@ -189,7 +189,7 @@ $('#listSectionsEditor').onkeydown=e=>{const queryId=e.target.dataset.listQuery;
 $('#createListBtn').onclick=()=>{openListEditor();$('#listTitleInput').value=$('#newListName').value.trim();$('#newListName').value=''};$('#addSectionBtn').onclick=()=>addSectionEditor();$('#closeListDialog').onclick=$('#cancelListDialog').onclick=()=>$('#listDialog').close();
 $('#listForm').onsubmit=e=>{e.preventDefault();const sections=[...$('#listSectionsEditor').children].map(el=>({title:el.querySelector('.section-title-input').value.trim(),items:[...el.querySelectorAll('.list-item-editor')].map(r=>({name:r.querySelector('.item-name').value.trim(),tag:r.querySelector('.item-tag').value.trim(),cover:r.querySelector('.item-cover').value||null,coverFallback:r.querySelector('.item-cover-fallback').value||null,rank:r.querySelector('.item-rank').value||''})).filter(x=>x.name)})).filter(s=>s.title||s.items.length);const data={id:editingListId||uid(),title:$('#listTitleInput').value.trim(),sections};if(!data.title){showToast('Dê um nome à lista.');return}if(editingListId)customLists=customLists.map(x=>x.id===editingListId?data:x);else customLists.push(data);$('#listDialog').close();renderLists();save()};
 $('#customLists').onclick=e=>{const edit=e.target.closest('[data-list-edit]'),del=e.target.closest('[data-list-delete]');if(edit)openListEditor(edit.dataset.listEdit);if(del&&confirm('Excluir esta lista?')){customLists=customLists.filter(x=>x.id!==del.dataset.listDelete);renderLists();save()}};
-function renderAbout(){const host=$('#aboutGrid');host.innerHTML='';aboutQuestions.forEach((q,i)=>{const data=aboutAnswers[i]||{};const card=document.createElement('article');card.className='about-card';card.innerHTML=`<div class="about-card-heading"><input class="about-title-input" data-about-title="${i}" maxlength="70" aria-label="Título da ficha" value="${esc(q)}"><button type="button" class="about-remove-card" data-about-remove="${i}" title="Remover ficha" aria-label="Remover ficha">×</button></div><input data-about-answer="${i}" maxlength="160" placeholder="Sua resposta..." value="${esc(data.answer||'')}"><div class="about-image-drop" data-about-drop="${i}">${data.image?`<img class="about-image" src="${data.image}" alt="Imagem para ${esc(q)}"><label class="about-image-edit" title="Trocar imagem">✎<input type="file" accept="image/*" data-about-image="${i}"></label>`:`<label class="about-image-label">＋ Adicionar imagem<input type="file" accept="image/*" data-about-image="${i}"></label><span class="about-drop-hint">ou arraste uma imagem para cá</span>`}</div>`;host.appendChild(card)});const add=document.createElement('button');add.type='button';add.className='about-add-card';add.textContent='＋ Adicionar ficha';add.onclick=()=>{if(aboutQuestions.length>=60){showToast('Você atingiu o limite de 60 fichas.');return}aboutQuestions.push('Nova ficha');aboutAnswers[aboutQuestions.length-1]={};renderAbout();const input=host.querySelector('[data-about-title="'+(aboutQuestions.length-1)+'"]');input?.focus();input?.select();save()};host.appendChild(add)}
+function renderAbout(){const host=$('#aboutGrid');host.innerHTML='';aboutQuestions.forEach((q,i)=>{const data=aboutAnswers[i]||{};const card=document.createElement('article');card.className='about-card';card.innerHTML=`<div class="about-card-heading"><input class="about-title-input" data-about-title="${i}" maxlength="70" aria-label="Título da ficha" value="${esc(q)}"><label class="about-image-edit about-image-edit-outside" title="${data.image?'Trocar imagem':'Adicionar imagem'}" aria-label="${data.image?'Trocar imagem':'Adicionar imagem'}">✎<input type="file" accept="image/*" data-about-image="${i}"></label><button type="button" class="about-remove-card" data-about-remove="${i}" title="Remover ficha" aria-label="Remover ficha">×</button></div><input data-about-answer="${i}" maxlength="160" placeholder="Sua resposta..." value="${esc(data.answer||'')}"><div class="about-image-drop" data-about-drop="${i}">${data.image?`<img class="about-image" src="${data.image}" alt="Imagem para ${esc(q)}">`:`<label class="about-image-label">＋ Adicionar imagem<input type="file" accept="image/*" data-about-image="${i}"></label><span class="about-drop-hint">ou arraste uma imagem para cá</span>`}</div>`;host.appendChild(card)});const add=document.createElement('button');add.type='button';add.className='about-add-card';add.textContent='＋ Adicionar ficha';add.onclick=()=>{if(aboutQuestions.length>=60){showToast('Você atingiu o limite de 60 fichas.');return}aboutQuestions.push('Nova ficha');aboutAnswers[aboutQuestions.length-1]={};renderAbout();const input=host.querySelector('[data-about-title="'+(aboutQuestions.length-1)+'"]');input?.focus();input?.select();save()};host.appendChild(add)}
 async function setAboutImage(index,file){if(!file)return;if(!file.type.startsWith('image/')){showToast('Escolha um arquivo de imagem.');return}try{aboutAnswers[index]=aboutAnswers[index]||{};aboutAnswers[index].image=await readOptimizedImage(file);renderAbout();save()}catch(err){showToast(err.message)}}
 $('#aboutGrid').onchange=async e=>{const i=e.target.dataset.aboutImage;if(i===undefined)return;await setAboutImage(+i,e.target.files[0])};
 $('#aboutGrid').ondragover=e=>{const zone=e.target.closest('[data-about-drop]');if(!zone)return;e.preventDefault();zone.classList.add('is-dragging')};
@@ -219,7 +219,11 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   const setMode = (mode) => {
     authMode = mode; const signup = mode === 'signup', recovery = mode === 'recovery', newPassword = mode === 'newpassword';
     $auth('authHeading').textContent = recovery ? 'RECUPERAR SENHA' : newPassword ? 'NOVA SENHA' : signup ? 'CRIAR SUA CONTA' : 'BEM-VINDO DE VOLTA';
-    $auth('authSubtitle').textContent = recovery ? 'Vamos enviar um link para seu e-mail.' : newPassword ? 'Escolha uma nova senha para sua conta.' : signup ? 'Crie sua conta exclusiva do GAZO GAMES.' : 'Entre na sua conta para acessar sua coleção.';
+    $auth('authSubtitle').textContent = recovery ? 'Vamos enviar um link para seu e-mail.' : newPassword ? 'Escolha uma nova senha para sua conta.' : signup ? 'Crie sua conta exclusiva do GAZO GAMES.' : 'Entre com seu e-mail ou nome de usuário.';
+    $auth('emailField').firstChild.textContent = signup || recovery ? 'E-mail' : 'E-mail ou nome de usuário';
+    $auth('authEmail').type = signup || recovery ? 'email' : 'text';
+    $auth('authEmail').placeholder = signup || recovery ? 'seuemail@exemplo.com' : 'Seu e-mail ou @usuário';
+    $auth('authEmail').autocomplete = signup || recovery ? 'email' : 'username';
     $auth('usernameField').hidden = !signup; $auth('confirmPasswordField').hidden = !(signup || newPassword);
     $auth('passwordField').hidden = recovery; $auth('forgotPasswordBtn').hidden = signup || recovery || newPassword;
     $auth('resendConfirmationBtn').hidden = signup || recovery || newPassword;
@@ -340,7 +344,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   $auth('forgotPasswordBtn').addEventListener('click', () => setMode('recovery'));
   $auth('resendConfirmationBtn').addEventListener('click', async () => {
     const email = $auth('authEmail').value.trim();
-    if (!email) { setMessage('Digite seu e-mail no campo acima primeiro.', true); $auth('authEmail').focus(); return; }
+    if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setMessage('Digite seu e-mail completo no campo acima.', true); $auth('authEmail').focus(); return; }
     const button = $auth('resendConfirmationBtn'); button.disabled = true; setMessage('Enviando novo e-mail de confirmação...');
     try {
       const { error } = await authClient.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } });
@@ -354,7 +358,8 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   });
   $auth('authForm').addEventListener('submit', async (event) => {
     event.preventDefault(); const submit = $auth('authSubmit'); submit.disabled = true; setMessage('Só um instante...');
-    const email = $auth('authEmail').value.trim(), password = $auth('authPassword').value;
+    const identifier = $auth('authEmail').value.trim(), password = $auth('authPassword').value;
+    const email = identifier;
     try {
       if (authMode === 'newpassword') {
         const confirm = $auth('authPasswordConfirm').value;
@@ -375,17 +380,23 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
           setMode('login'); setMessage('Esse e-mail já foi usado. Se a confirmação ainda estiver pendente, use o botão Reenviar e-mail de confirmação.');
         } else { setMode('login'); setMessage('Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar. Se o link vencer, use Reenviar e-mail de confirmação.'); } 
       } else if (authMode === 'recovery') {
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Digite um e-mail válido para recuperar sua senha.');
         const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
         if (error) throw error;
         setMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha.');
-      } else {
-        const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+      } else if (identifier.includes('@')) {
+        const { data, error } = await authClient.auth.signInWithPassword({ email: identifier, password });
         if (error) throw error; showApp(data.user);
+      } else {
+        const { data, error } = await authClient.functions.invoke('username-login', { body: { username: identifier.replace(/^@/, '').toLowerCase(), password } });
+        if (error || !data?.access_token || !data?.refresh_token) throw new Error('Nome de usuário ou senha incorretos.');
+        const { data: sessionData, error: sessionError } = await authClient.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+        if (sessionError) throw sessionError; showApp(sessionData.user);
       }
     } catch (error) {
       let message = error?.message || 'Não foi possível concluir. Tente novamente.';
       if (/duplicate key|unique constraint/i.test(message)) message = 'Esse nome de usuário já está em uso. Escolha outro.';
-      if (/invalid login credentials/i.test(message)) message = 'E-mail ou senha incorretos.';
+      if (/invalid login credentials/i.test(message)) message = 'E-mail/nome de usuário ou senha incorretos.';
       setMessage(message, true);
     } finally { submit.disabled = false; }
   });
