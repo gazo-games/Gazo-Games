@@ -183,3 +183,110 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
  .friend-profile-tabs .tab-btn{padding:9px 10px;font-size:10px}
  .friend-view-page .intro{padding-top:12px}
 }
+
+
+/* GAZO — perfil gamer completo em página imersiva */
+.friend-profile-dialog{
+ width:min(1440px,98vw);height:min(960px,96vh);max-width:none;max-height:96vh;
+ padding:0;overflow:auto;border:1px solid #343434;border-radius:18px;
+ background:#101010;color:#f5f5f5;box-shadow:0 28px 100px #000b;
+}
+.friend-profile-dialog::backdrop{background:#050505dd;backdrop-filter:blur(7px)}
+.friend-profile-view{padding:0 34px 38px}
+.friend-profile-banner{height:clamp(190px,24vw,300px);margin:0 -34px;background:radial-gradient(ellipse at 75% 20%,color-mix(in srgb,var(--red) 45%,#171717),#171717 65%);position:relative}
+.friend-profile-banner:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#101010)}
+.friend-profile-banner img{width:100%;height:100%;object-fit:cover}
+.friend-profile-head{z-index:1;margin-top:-64px;padding:0 0 24px;gap:20px;align-items:flex-end}
+.friend-profile-avatar{width:132px;height:132px;margin:0;border:6px solid #101010;box-shadow:0 8px 28px #0008;font-size:48px}
+.friend-profile-head>div:nth-child(2){padding-bottom:8px;min-width:0}
+.friend-profile-head h2{font-size:clamp(25px,4vw,38px);font-weight:900;letter-spacing:-.04em}
+.friend-profile-head p{font-size:13px;line-height:1.5}
+.friend-profile-head #friendProfileBio{max-width:680px;color:#c4c4c4}
+.friend-profile-head .close-btn{align-self:flex-start;margin:12px 0 0 auto;position:sticky;top:12px}
+.friend-profile-content{padding-top:8px}
+.friend-profile-tabs{position:sticky;top:0;z-index:5;display:flex;gap:7px;flex-wrap:wrap;padding:12px 0 14px;margin:0 0 20px;background:#101010eF;border-bottom:1px solid #303030;backdrop-filter:blur(12px)}
+.friend-profile-tabs .tab-btn{padding:11px 17px;border-radius:9px;font-size:12px;font-weight:800}
+.friend-profile-tabs .tab-btn.active{background:var(--red);color:#fff;border-color:var(--red)}
+.friend-profile-pages{min-height:320px}
+.friend-view-page .profile-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:8px 0 22px;padding-bottom:16px;border-bottom:1px solid #303030}
+.friend-view-page .profile-section-heading h1,.friend-view-page .profile-section-heading h2{margin:3px 0 5px;font-size:clamp(25px,4vw,36px);font-weight:900;letter-spacing:-.035em}
+.friend-view-page .profile-section-heading p:not(.eyebrow){margin:0;color:#999;font-size:12px}
+.friend-view-page .profile-section-heading>span{color:#aaa;font-size:12px;white-space:nowrap;padding-bottom:5px}
+.friend-view-page .eyebrow{font-size:10px;letter-spacing:.16em;color:var(--red);font-weight:900}
+.profile-overview-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.85fr);gap:24px}
+.profile-overview-main,.profile-overview-side{padding:22px;border:1px solid #303030;border-radius:14px;background:linear-gradient(145deg,#191919,#121212)}
+.profile-overview-main h2{font-size:25px;margin:4px 0 18px}
+.profile-feature{display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #303030}
+.profile-feature-cover{width:68px;height:88px;object-fit:cover;border-radius:7px;background:#292929;flex:none}
+.profile-feature>div{display:flex;align-items:flex-start;flex-direction:column;gap:6px}
+.profile-feature small{color:var(--red);font-size:10px;font-weight:900;letter-spacing:.12em}
+.profile-feature strong{font-size:15px}
+.profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.profile-stat{padding:15px 12px;border-radius:10px;background:#222;display:flex;flex-direction:column;gap:4px}
+.profile-stat strong{font-size:27px;line-height:1;font-weight:900}
+.profile-stat span{font-size:10px;color:#aaa}
+.profile-tier-summary{margin-top:22px}
+.profile-tier-summary h3{font-size:13px;margin:0 0 12px}
+.tier-stat{display:grid;grid-template-columns:32px 1fr 20px;align-items:center;gap:8px;margin:8px 0;font-size:10px}
+.tier-stat>span{font-weight:900;color:#ddd}
+.tier-stat>div{height:6px;border-radius:9px;background:#303030;overflow:hidden}
+.tier-stat i{display:block;height:100%;border-radius:9px;background:var(--red)}
+.tier-stat>b{text-align:right;color:#aaa}
+.profile-muted{color:#888;font-size:11px}
+.profile-overview-latest{margin-top:28px}
+.profile-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.profile-overview-latest .profile-section-heading h2{font-size:22px;margin:3px 0}
+.profile-overview-latest .profile-section-heading>span{font-size:11px;color:#999}
+.profile-mini-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}
+.profile-mini-game{display:flex;gap:10px;align-items:center;min-width:0;padding:9px;border:1px solid #303030;border-radius:9px;background:#171717}
+.profile-mini-game img,.profile-mini-game .cover-placeholder{width:42px;height:55px;min-height:55px;object-fit:cover;border-radius:5px;flex:none;font-size:6px}
+.profile-mini-game>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.profile-mini-game b{font-size:11px;overflow-wrap:anywhere}
+.friend-view-page .games-grid{gap:18px}
+.friend-view-page .friend-game-card{background:#151515;border:1px solid #303030;border-radius:12px;padding:13px;box-shadow:0 7px 24px #0003}
+.friend-view-page .friend-game-card .game-title{font-size:14px;font-weight:800}
+.friend-view-page .friend-game-card .game-layout{gap:8px}
+.friend-view-page .friend-game-card .cover-wrap{border-radius:7px;overflow:hidden}
+.friend-view-page .friend-game-card .main-cover{width:100%;height:100%;object-fit:cover}
+.friend-view-page .friend-game-card .sub-stack{gap:4px}
+.friend-view-page .friend-game-card .sub-thumb{width:30px;height:42px;object-fit:cover;border-radius:4px}
+.friend-view-page .friend-game-card .tier-badge{margin-top:5px}
+.friend-view-page .friend-custom-list{padding:18px;border:1px solid #303030;border-radius:12px;background:#151515;margin-bottom:14px}
+.friend-view-page .friend-custom-list .custom-list-head{align-items:center;gap:12px}
+.friend-list-index{font-size:12px;color:var(--red);font-weight:900}
+.friend-view-page .friend-custom-list .custom-list-head h2{font-size:18px}
+.friend-view-page .friend-custom-list .list-section{margin-top:17px}
+.friend-view-page .friend-custom-list .list-section h3{display:flex;gap:8px;align-items:center}
+.friend-view-page .friend-custom-list .list-section h3 span{font-size:10px;color:#999}
+.friend-view-page .about-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.friend-view-page .about-card{background:#151515;border:1px solid #303030;border-radius:11px;padding:16px}
+.friend-view-page .about-card h3{color:var(--red);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.friend-empty-state{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px dashed #383838;border-radius:13px;color:#888;padding:28px}
+.friend-empty-state>span{font-size:28px;color:var(--red)}
+.friend-empty-state h3{font-size:13px;font-weight:600}
+.profile-loading{padding:40px;text-align:center;color:#aaa}
+@media(max-width:760px){
+ .friend-profile-dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}
+ .friend-profile-view{padding:0 15px 24px}
+ .friend-profile-banner{height:170px;margin:0 -15px}
+ .friend-profile-head{margin-top:-43px;gap:11px;align-items:flex-end}
+ .friend-profile-avatar{width:88px;height:88px;border-width:4px;font-size:32px}
+ .friend-profile-head h2{font-size:22px}
+ .friend-profile-head p{font-size:11px}
+ .friend-profile-head .close-btn{margin-top:4px}
+ .friend-profile-tabs{gap:4px;overflow-x:auto;flex-wrap:nowrap}
+ .friend-profile-tabs .tab-btn{white-space:nowrap;padding:10px 12px}
+ .profile-overview-grid{grid-template-columns:1fr;gap:12px}
+ .profile-overview-main,.profile-overview-side{padding:16px}
+ .profile-mini-games{grid-template-columns:1fr 1fr}
+ .friend-view-page .games-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .friend-view-page .friend-game-card{padding:8px}
+ .friend-view-page .friend-game-card .game-layout{gap:5px}
+ .friend-view-page .profile-section-heading{align-items:flex-start;flex-direction:column;gap:4px}
+}
+@media(max-width:420px){
+ .profile-mini-games{grid-template-columns:1fr}
+ .friend-view-page .games-grid{grid-template-columns:1fr 1fr}
+ .friend-view-page .friend-game-card .sub-stack{display:none}
+ .friend-view-page .about-grid{grid-template-columns:1fr}
+}
