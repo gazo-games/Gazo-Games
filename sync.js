@@ -36,15 +36,22 @@
       { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },
       { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {} }, visibility }
     ];
-    const serialized = JSON.stringify(rows);
-    if (serialized.length > 8000000) {
-      toast('Sincronização pausada: o conteúdo passou de 8 MB. Reduza algumas imagens para compartilhar.');
-      return;
-    }
-    const { error } = await client.from('user_content').upsert(rows, { onConflict: 'user_id,content_type' });
-    if (error) {
-      console.error('GAZO sync:', error);
-      toast('Não foi possível sincronizar agora: ' + error.message);
+    // Salva cada área separadamente: uma imagem grande em "Sobre Você"
+    // não pode impedir que Ranking e Listas sejam sincronizados.
+    for (const row of rows) {
+      const serialized = JSON.stringify(row);
+      if (serialized.length > 8000000) {
+        toast('A área ' + row.content_type + ' passou de 8 MB e não foi sincronizada. Reduza as imagens dessa área.');
+        continue;
+      }
+      const { data, error } = await client.from('user_content')
+        .upsert(row, { onConflict: 'user_id,content_type' })
+        .select('content_type,updated_at')
+        .single();
+      if (error || !data) {
+        console.error('GAZO sync (' + row.content_type + '):', error);
+        toast('Falha ao salvar ' + row.content_type + ' na nuvem: ' + (error?.message || 'nenhuma linha foi confirmada.'));
+      }
     }
   }
 
