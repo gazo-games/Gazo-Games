@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>GAZO GAMES</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-required">
+
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <a class="brand auth-brand" href="#" aria-label="GAZO GAMES">GAZO <span>GAMES</span><small>Desenvolvido por Marcos Aurelio</small></a>
+      <p class="eyebrow">SUA COMUNIDADE GAMER</p><h1 id="authHeading">BEM-VINDO DE VOLTA</h1>
+      <p class="auth-subtitle" id="authSubtitle">Entre na sua conta para acessar sua coleção.</p>
+      <form id="authForm" class="auth-form">
+        <label id="usernameField" hidden>Nome de usuário<input id="authUsername" type="text" minlength="3" maxlength="20" autocomplete="username" placeholder="ex.: jogador_01"></label>
+        <label id="emailField">E-mail<input id="authEmail" type="email" autocomplete="email" placeholder="seuemail@exemplo.com" required></label>
+        <label id="passwordField">Senha<input id="authPassword" type="password" minlength="8" autocomplete="current-password" placeholder="Sua senha" required></label>
+        <label id="confirmPasswordField" hidden>Confirmar senha<input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Digite a senha novamente"></label>
+        <button id="authSubmit" class="btn btn-primary auth-submit" type="submit">ENTRAR</button>
+      </form>
+      <button id="forgotPasswordBtn" class="auth-link" type="button">Esqueci minha senha</button>
+      <button id="resendConfirmationBtn" class="auth-link" type="button" hidden>Reenviar e-mail de confirmação</button>
+      <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+      <div class="auth-divider"><span>OU</span></div><p class="auth-switch" id="authSwitchText">Ainda não tem conta?</p>
+      <button id="authSwitchBtn" class="btn btn-ghost auth-switch-btn" type="button">CRIAR CONTA</button>
+    </div>
+  </section>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="GAZO GAMES">GAZO <span>GAMES</span><small>Desenvolvido por Marcos Aurelio</small></a>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="importBtn">Importar backup</button>
+      <button class="btn btn-ghost" id="backupBtn">Baixar backup</button>
+      <button class="btn btn-primary" id="saveBtn">Salvar</button>
+    </div>
+  </header>
+
+  <nav class="main-tabs" aria-label="Seções do site"><button class="tab-btn active" data-tab="ranking">Ranking de Jogos</button><button class="tab-btn" data-tab="lists">Listas</button><button class="tab-btn" data-tab="friends">Amigos</button><button class="tab-btn" data-tab="about">Sobre Você</button><button class="theme-toggle" id="themeToggle">Personalizar cores</button><input id="themeColor" type="color" value="#e44747" aria-label="Escolher cor do site"></nav>
+  <main class="container">
+    <section id="rankingPage" class="tab-page active">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">SUA COLEÇÃO • SUAS REGRAS</p>
+        <h1 id="rankingTitle" contenteditable="true" spellcheck="false" aria-label="Título do ranking">Meu ranking de games</h1>
+        <p class="subtitle">Organize seus favoritos do seu jeito.</p>
+      </div>
+      <div class="intro-actions">
+        <button class="btn btn-ghost" id="exportBtn">↓ Exportar imagem</button>
+        <button class="btn btn-primary" id="addGameBtn">＋ Adicionar jogo</button>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <span id="gameCount">0 jogos no ranking</span>
+      <span class="hint">Dica: use ↑ e ↓ para mudar a posição</span>
+    </section>
+
+    <section id="gamesGrid" class="games-grid" aria-live="polite"></section>
+
+    <section id="emptyState" class="empty-state">
+      <div class="empty-icon">＋</div>
+      <h2>Seu ranking começa aqui</h2>
+      <p>Adicione um jogo, escolha a capa e crie quantos candidatos quiser.</p>
+      <button class="btn btn-primary" id="emptyAddBtn">Adicionar primeiro jogo</button>
+    </section>
+
+    </section>
+    <section id="listsPage" class="tab-page"><div class="page-heading"><p class="eyebrow">SUA CRIATIVIDADE • SUAS REGRAS</p><h1>SUAS LISTAS</h1><p>Crie rankings e categorias com os nomes e a organização que quiser.</p></div><div class="list-create"><input id="newListName" placeholder="Nome da nova lista (ex.: Personagens)" maxlength="80"><button class="btn btn-primary" id="createListBtn">＋ Criar lista</button></div><div id="customLists" class="custom-lists"></div><div id="listsEmpty" class="empty-state show"><h2>Você ainda não criou listas</h2><p>Crie uma lista e organize seus itens livremente.</p></div></section>
+    <section id="friendsPage" class="tab-page">
+      <div class="page-heading"><p class="eyebrow">SUA COMUNIDADE GAMER</p><h1>AMIGOS</h1><p>Encontre jogadores, envie solicitações e acompanhe suas amizades.</p></div>
+      <section class="friends-search-panel">
+        <h2>Adicionar amigos</h2>
+        <p>Pesquise pelo nome de usuário ou nome de exibição.</p>
+        <div class="friends-search-row"><input id="friendSearchInput" type="search" maxlength="40" placeholder="Ex.: capitaolebara" autocomplete="off"><button class="btn btn-primary" id="friendSearchBtn" type="button">Pesquisar</button></div>
+        <p id="friendSearchStatus" class="friends-status" role="status" aria-live="polite">Digite pelo menos 2 caracteres para pesquisar.</p>
+        <div id="friendSearchResults" class="friend-results"></div>
+      </section>
+      <div class="friends-columns">
+        <section class="friends-panel"><div class="friends-panel-heading"><h2>Solicitações recebidas</h2><span id="incomingCount" class="friends-count">0</span></div><div id="incomingRequests" class="friend-list"></div></section>
+        <section class="friends-panel"><div class="friends-panel-heading"><h2>Solicitações enviadas</h2><span id="outgoingCount" class="friends-count">0</span></div><div id="outgoingRequests" class="friend-list"></div></section>
+      </div>
+      <section class="friends-panel friends-all"><div class="friends-panel-heading"><h2>Meus amigos</h2><span id="friendsCount" class="friends-count">0</span></div><div id="friendsList" class="friend-list"></div></section>
+    </section>
+    <section id="aboutPage" class="tab-page"><div class="about-hero"><p class="eyebrow">SEU PERFIL GAMER</p><h1>SOBRE VOCÊ</h1><p>Um espaço para mostrar sua personalidade gamer.</p></div><div id="aboutGrid" class="about-grid"></div></section>
+    <footer>
+      <span>GAZO GAMES</span>
+      <span>Seus favoritos. Suas regras.</span>
+    </footer>
+  </main>
+
+  <dialog id="profileDialog" aria-labelledby="profileDialogTitle">
+    <form id="profileForm">
+      <div class="dialog-head"><div><p class="eyebrow">SUA CONTA GAZO</p><h2 id="profileDialogTitle">Meu perfil</h2></div><button type="button" class="close-btn" id="closeProfileDialog" aria-label="Fechar">×</button></div>
+      <div class="profile-cover-preview" id="profileCoverPreview"><span id="profileCoverFallback">SEU BANNER</span><img id="profileBannerPreview" alt="Prévia do banner" hidden></div>
+      <div class="profile-avatar-wrap"><img id="profileAvatarPreview" alt="Prévia da foto de perfil" hidden><div id="profileAvatarFallback" class="profile-avatar-fallback" aria-label="Nenhuma foto selecionada"></div></div>
+      <label>Nome de usuário<input id="profileUsername" type="text" readonly></label>
+      <label>Nome de exibição<input id="profileDisplayName" type="text" maxlength="40" required placeholder="Como quer aparecer para os amigos?"></label>
+      <label>Foto de perfil<input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <div class="image-crop-tools" id="avatarCropTools" hidden>
+        <p class="crop-instruction">Ajuste sua foto: arraste para posicionar e use o zoom.</p>
+        <div class="crop-stage avatar-crop-stage" id="avatarCropStage"><img id="avatarCropImage" alt="Ajuste da foto de perfil" draggable="false"></div>
+        <label class="crop-zoom-label">Zoom <input id="avatarZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      </div>
+      <label>Banner do perfil<input id="profileBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+      <div class="image-crop-tools" id="bannerCropTools" hidden>
+        <p class="crop-instruction">Ajuste o banner: arraste para escolher a parte que ficará visível e use o zoom.</p>
+        <div class="crop-stage banner-crop-stage" id="bannerCropStage"><img id="bannerCropImage" alt="Ajuste do banner" draggable="false"></div>
+        <label class="crop-zoom-label">Zoom <input id="bannerZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      </div>
+      <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
+      <p class="profile-note">Escolha as imagens diretamente do seu computador ou celular. Até 5 MB por imagem.</p>
+      <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelProfileDialog">Cancelar</button><button type="submit" class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button></div>
+      <p id="profileMessage" class="profile-message" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+  <dialog id="listDialog"><form id="listForm"><div class="dialog-head"><div><p class="eyebrow">LISTA PERSONALIZADA</p><h2 id="listDialogTitle">Editar lista</h2></div><button type="button" class="close-btn" id="closeListDialog">×</button></div><label>Nome da lista<input id="listTitleInput" maxlength="80" required></label><div class="sub-head"><div><h3>Seções e itens</h3><p>Crie seções com qualquer nome ou itens soltos.</p></div><button type="button" class="btn btn-small btn-ghost" id="addSectionBtn">＋ Seção</button></div><div id="listSectionsEditor"></div><div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelListDialog">Cancelar</button><button type="submit" class="btn btn-primary">Salvar lista</button></div></form></dialog>
+  <dialog id="gameDialog">
+    <form id="gameForm" method="dialog">
+      <div class="dialog-head">
+        <div><p class="eyebrow">EDITOR</p><h2 id="dialogTitle">Adicionar jogo</h2></div>
+        <button type="button" class="close-btn" id="closeDialog" aria-label="Fechar">×</button>
+      </div>
+      <section class="catalog-search" aria-label="Pesquisar jogo no catálogo">
+        <div class="catalog-heading"><div><h3>Pesquisar no catálogo</h3><p>Encontre jogos de diferentes plataformas e selecione um resultado.</p></div><span class="catalog-tag">CATÁLOGO AMPLO</span></div>
+        <div class="catalog-search-row"><input id="catalogQuery" type="search" placeholder="Ex.: Red Dead Redemption 2, Elden Ring..." autocomplete="off"><button type="button" class="btn btn-primary" id="catalogSearchBtn">Pesquisar</button></div>
+        <div id="catalogStatus" class="catalog-status" aria-live="polite">Ou pule a pesquisa e preencha os dados manualmente abaixo.</div>
+        <div id="catalogResults" class="catalog-results"></div>
+      </section>
+      <div class="manual-entry-heading"><span>OU ADICIONE MANUALMENTE</span><span>SUA CAPA CONTINUA DISPONÍVEL</span></div>
+      <label>Nome do jogo principal
+        <input id="gameName" maxlength="100" placeholder="Ex.: Red Dead Redemption 2" required>
+      </label>
+      <label>Capa do jogo principal
+        <input id="gameCover" type="file" accept="image/*">
+      </label>
+      <div id="mainPreview" class="preview-note">Nenhuma capa selecionada</div>
+      <label class="tier-field">Classificação do jogo principal<select id="gameTier"><option value="">Sem classificação</option><option value="S+">S+</option><option value="S">S</option><option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C+">C+</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option></select></label>
+      <div class="sub-head">
+        <div><h3>Candidatos</h3><p>Adicione quantos jogos quiser.</p></div>
+        <button type="button" class="btn btn-small btn-ghost" id="addSubBtn">＋ Adicionar candidato</button>
+      </div>
+      <div id="subsEditor" class="subs-editor"></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancelDialog">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Concluir</button>
+      </div>
+    </form>
+  </dialog>
+  <input id="backupFile" type="file" accept="application/json,.json" hidden>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="script.js"></script>
+</body>
+</html>

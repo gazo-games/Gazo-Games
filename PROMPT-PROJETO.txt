@@ -1,0 +1,19 @@
+GAZO GAMES — projeto atualizado
+
+Marca: GAZO GAMES
+Descrição: Rankings pessoais • Listas • Sobre você
+Crédito: Desenvolvido por Marcos Aurelio
+
+Requisitos implementados:
+1. Ranking de Jogos permanece como área principal e mantém cadastro manual, capas, SUBs, pesquisa de catálogo, reordenação e exportação de imagem. Limite de 100 jogos.
+2. Aba Listas independente: usuário cria listas com títulos livres, seções personalizadas, itens com imagens e rótulos/quadradinhos opcionais.
+3. Aba Sobre Você: cartões de perguntas gamer, respostas editáveis e imagens por cartão.
+4. Personalização da cor de destaque.
+5. Backup completo com jogos, listas, respostas, imagens e cor. Importação aceita o formato legado game-ranking-backup.
+6. Correção: números das posições do ranking acompanham a cor de destaque, inclusive na exportação.
+7. Catálogo Amplo com busca automática ao digitar; selecionar um resultado adiciona o jogo diretamente ao ranking principal.
+8. Catálogo Amplo também disponível em cada SUB, preenchendo nome e imagem do jogo selecionado.
+9. Favicon próprio: G branco estilizado em fundo vermelho.
+10. Crédito exibido: “Desenvolvido por Marcos Aurelio”.
+
+Não remover nem quebrar funcionalidades anteriores. Dados locais no navegador; recomendar backups periódicos.

@@ -1,0 +1,528 @@
+const $ = s => document.querySelector(s);
+const grid = $('#gamesGrid'), dialog = $('#gameDialog'), form = $('#gameForm');
+let games = [], editingId = null, draftSubs = [], mainImageData = null, mainImageFallback = null, toastTimer;
+
+function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
+function readImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+function save(){try{localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify({title:$('#rankingTitle').textContent.trim(),games}));showToast('Ranking salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Talvez as imagens sejam grandes demais.')}} 
+function load(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];if(d.title)$('#rankingTitle').textContent=d.title}catch(e){games=[]}render()}
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const tierValues=['S+','S','A+','A','B+','B','C+','C','D','E','F'];
+function tierClass(value){return tierValues.includes(value)?'tier-'+value.replace('+','plus'):''}
+function tierBadge(value){return value?`<span class="tier-badge ${tierClass(value)}">${esc(value)}</span>`:''}
+function tierSelect(value='',attrs=''){return `<select ${attrs}>${['','S+','S','A+','A','B+','B','C+','C','D','E','F'].map(v=>`<option value="${v}" ${value===v?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select>`}
+function render(){
+  grid.innerHTML='';$('#gameCount').textContent=`${games.length} ${games.length===1?'jogo':'jogos'} no ranking`;
+  $('#emptyState').classList.toggle('show',games.length===0);
+  games.forEach((g,i)=>{
+    const card=document.createElement('article');card.className='game-card';
+    const subs=(g.subs||[]).filter(s=>s.name||s.cover);
+    const subVisuals=subs.slice(0,4).map(s=>s.cover
+      ? `<img class="sub-thumb" src="${s.cover}" data-fallback="${esc(s.coverFallback||'')}" title="${esc(s.name||'Candidato')}" alt="Capa de ${esc(s.name||'Candidato')}">`
+      : `<div class="sub-no-cover" title="${esc(s.name||'Candidato')}">${esc((s.name||'Candidato').slice(0,2).toUpperCase())}</div>`).join('');
+    const candidateNames=subs.map(s=>`<span class="candidate-name">${esc(s.name||'Jogo sem nome')}${tierBadge(s.rank||'')}</span>`).join('');
+    card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${g.cover}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas dos candidatos"><span class="sub-side-label">CANDIDATOS</span>${subVisuals}${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}${subs.length?`<div class="sub-label">CANDIDATOS</div><div class="sub-names">${candidateNames}</div>`:''}<div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${g.id}">Editar</button><button class="icon-btn" data-action="up" data-id="${g.id}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${g.id}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${g.id}">Excluir</button></div>`;
+    card.querySelectorAll('img[data-fallback]').forEach(img=>img.addEventListener('error',()=>{const fallback=img.dataset.fallback;if(fallback&&img.src!==fallback){img.src=fallback}else if(img.classList.contains('main-cover')){const ph=document.createElement('div');ph.className='cover-placeholder';ph.innerHTML='CAPA NÃO<br>ADICIONADA';img.replaceWith(ph)}else if(img.classList.contains('sub-thumb')){const ph=document.createElement('div');ph.className='sub-no-cover';ph.textContent='JOGO';img.replaceWith(ph)}else img.remove()}));
+    grid.appendChild(card);
+  });
+}
+function openEditor(id=null){
+  editingId=id;const g=id?games.find(x=>x.id===id):null;
+  $('#dialogTitle').textContent=g?'Editar jogo':'Adicionar jogo';$('#gameName').value=g?.name||'';$('#gameCover').value='';$('#catalogQuery').value='';$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Ou pule a pesquisa e preencha os dados manualmente abaixo.';mainImageData=g?.cover||null;mainImageFallback=g?.coverFallback||null;
+  $('#mainPreview').textContent=mainImageData?'Capa atual mantida. Escolha outra imagem para substituir.':'Nenhuma capa selecionada';
+  $('#gameTier').value=g?.rank||'';
+  draftSubs=(g?.subs||[]).map(s=>({...s}));renderSubs();dialog.showModal();
+}
+function renderSubs(){const host=$('#subsEditor');host.innerHTML='';draftSubs.forEach((s,i)=>{const el=document.createElement('div');el.className='sub-editor';el.innerHTML=`<div class="sub-editor-top"><strong>CANDIDATO ${i+1}</strong><button type="button" class="sub-remove" data-remove-sub="${i}">Remover</button></div><div class="sub-catalog"><strong>CATÁLOGO AMPLO</strong><input class="sub-catalog-query" data-sub-query="${i}" type="search" autocomplete="off" placeholder="Pesquisar jogo para este candidato..."><div class="sub-catalog-status" data-sub-status="${i}">Pesquise e selecione um resultado ou preencha manualmente.</div><div class="sub-catalog-results" data-sub-results="${i}"></div></div><label>Nome do candidato<input data-sub-name="${i}" maxlength="100" value="${esc(s.name||'')}" placeholder="Nome do jogo"></label><label>Capa do candidato<input data-sub-file="${i}" type="file" accept="image/*"></label><label class="tier-field">Classificação do candidato<select data-sub-rank="${i}">${['','S+','S','A+','A','B+','B','C+','C','D','E','F'].map(v=>`<option value="${v}" ${((s.rank||'')===v)?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select></label><div class="preview-note">${s.cover?'Capa atual mantida.':'Nenhuma capa selecionada'}</div>`;host.appendChild(el)})}
+$('#addGameBtn').onclick=$('#emptyAddBtn').onclick=()=>openEditor();
+$('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
+$('#addSubBtn').onclick=()=>{draftSubs.push({name:'',cover:null,rank:''});renderSubs()};
+$('#gameCover').onchange=async e=>{try{mainImageData=await readImage(e.target.files[0]);mainImageFallback=null;$('#mainPreview').textContent=mainImageData?'Nova capa selecionada.':'Nenhuma capa selecionada'}catch(err){showToast(err.message)}};
+// Catálogo amplo: pesquisa de jogos com seleção direta para o ranking ou para uma SUB.
+const catalogRequests=new Map();
+let mainSearchTimer=null;
+async function searchCatalog(query=$('#catalogQuery').value.trim(), subIndex=null, listTarget=null){
+  query=String(query||'').trim();
+  const key=listTarget?`list-${listTarget}`:(subIndex===null?'main':`sub-${subIndex}`);
+  const status=listTarget?$(`[data-list-status="${listTarget}"]`):(subIndex===null?$('#catalogStatus'):$(`[data-sub-status="${subIndex}"]`));
+  const results=listTarget?$(`[data-list-results="${listTarget}"]`):(subIndex===null?$('#catalogResults'):$(`[data-sub-results="${subIndex}"]`));
+  if(!status||!results)return;
+  if(!query){status.textContent='Digite o nome de um jogo para pesquisar.';results.innerHTML='';return}
+  const request=(catalogRequests.get(key)||0)+1;catalogRequests.set(key,request);
+  status.textContent='Pesquisando somente jogos...';results.innerHTML='';
+  let found=[];
+  try{
+    // Steam Store Search: retorna produtos do tipo jogo, evitando resultados de pessoas.
+    const steamUrl='https://store.steampowered.com/api/storesearch/?term='+encodeURIComponent(query)+'&cc=br&l=portuguese';
+    const response=await fetch('https://proxy.cors.dev/'+steamUrl,{credentials:'omit'});
+    if(!response.ok)throw new Error('Steam indisponível');
+    const data=await response.json();
+    found=(data.items||[]).filter(item=>item.type==='app'&&item.name&&item.id).slice(0,8).map(item=>({
+      name:item.name,
+      image:`https://cdn.akamai.steamstatic.com/steam/apps/${item.id}/library_600x900.jpg`,
+      fallback:`https://cdn.akamai.steamstatic.com/steam/apps/${item.id}/header.jpg`,
+      source:'Steam'
+    }));
+  }catch(steamError){found=[]}
+  if(!found.length){
+    // Fallback restrito a páginas identificadas como jogos na Wikipédia; nunca mostra biografias genéricas.
+    try{
+      const wikiUrl='https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query+' (video game)')+'&gsrnamespace=0&gsrlimit=10&prop=pageimages%7Cdescription&pithumbsize=420&format=json&origin=*';
+      const response=await fetch(wikiUrl);if(!response.ok)throw new Error('Wikipédia indisponível');
+      const data=await response.json();
+      found=Object.values(data.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))
+        .filter(page=>/video game|game series|game franchise|computer game/i.test((page.description||'')+' '+page.title))
+        .slice(0,8).map(page=>({name:page.title.replace(/\s*\(video game\)\s*/i,'').trim(),image:page.thumbnail?.source||null,fallback:null,source:'Wikipédia'}));
+    }catch(wikiError){found=[]}
+  }
+  if(catalogRequests.get(key)!==request)return;
+  if(!found.length){status.textContent='Nenhum jogo encontrado com imagem confiável. Tente outro nome ou envie a capa manualmente.';return}
+  status.textContent=`${found.length} jogo(s) encontrado(s). Selecione o correto.`;
+  found.forEach(game=>{
+    const btn=document.createElement('button');btn.type='button';btn.className='catalog-result';
+    const image=game.image;
+    btn.innerHTML=`${image?`<img src="${esc(image)}" data-fallback="${esc(game.fallback||'')}" alt="Capa de ${esc(game.name)}">`:'<span class="catalog-no-image"></span>'}<span class="catalog-result-copy"><strong>${esc(game.name)}</strong><small>${esc(game.source)} · Jogo</small></span>`;
+    const resultImg=btn.querySelector('img[data-fallback]');if(resultImg)resultImg.addEventListener('error',()=>{const fallback=resultImg.dataset.fallback;if(fallback&&resultImg.src!==fallback){resultImg.src=fallback}else resultImg.remove()});
+    btn.addEventListener('click',()=>{
+      if(listTarget){
+        const row=document.querySelector(`[data-list-item-id="${listTarget}"]`);
+        if(!row)return;
+        row.querySelector('.item-name').value=game.name;
+        row.querySelector('.item-cover').value=image||'';
+        row.querySelector('.item-cover-fallback').value=game.fallback||'';
+        status.textContent=`“${game.name}” selecionado. Você ainda pode editar o nome e escolher uma imagem manual.`;
+        results.innerHTML='';
+        return;
+      }
+      if(subIndex!==null){
+        draftSubs[subIndex]={...draftSubs[subIndex],name:game.name,cover:image||draftSubs[subIndex].cover||null,coverFallback:game.fallback||null};
+        renderSubs();showToast(`“${game.name}” adicionado aos Candidatos.`);return;
+      }
+      if(editingId){
+        $('#gameName').value=game.name;mainImageData=image||mainImageData;mainImageFallback=game.fallback||null;
+        $('#mainPreview').textContent=image?'Arte do jogo selecionada.':'Este resultado não possui imagem; você pode enviar uma capa.';
+        status.textContent=`“${game.name}” selecionado. Clique em Concluir para salvar.`;results.innerHTML='';
+      }else{
+        if(games.length>=100){showToast('O limite do ranking é 100 jogos.');return}
+        games.push({id:uid(),name:game.name,cover:image||null,coverFallback:game.fallback||null,subs:[]});
+        dialog.close();render();save();showToast(`“${game.name}” adicionado ao ranking!`);
+      }
+    });
+    results.appendChild(btn);
+  });
+}
+$('#catalogSearchBtn').onclick=()=>searchCatalog();
+$('#catalogQuery').oninput=()=>{clearTimeout(mainSearchTimer);const q=$('#catalogQuery').value.trim();if(q.length<2){$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Digite pelo menos 2 letras para pesquisar.';return}mainSearchTimer=setTimeout(()=>searchCatalog(q),350)};
+$('#catalogQuery').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(mainSearchTimer);searchCatalog()}};
+let subSearchTimers=new Map();
+$('#subsEditor').oninput=e=>{
+  const nameIndex=e.target.dataset.subName;if(nameIndex!==undefined)draftSubs[+nameIndex].name=e.target.value;
+  const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined){const i=+queryIndex;clearTimeout(subSearchTimers.get(i));const q=e.target.value.trim();if(q.length<2){const status=$(`[data-sub-status="${i}"]`),results=$(`[data-sub-results="${i}"]`);if(status)status.textContent='Digite pelo menos 2 letras para pesquisar.';if(results)results.innerHTML='';return}subSearchTimers.set(i,setTimeout(()=>searchCatalog(q,i),350))}
+};
+$('#subsEditor').onkeydown=e=>{const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined&&e.key==='Enter'){e.preventDefault();const i=+queryIndex;clearTimeout(subSearchTimers.get(i));searchCatalog(e.target.value,i)}};
+$('#subsEditor').onchange=async e=>{const rankIndex=e.target.dataset.subRank;if(rankIndex!==undefined){draftSubs[+rankIndex].rank=e.target.value;return}const idx=e.target.dataset.subFile;if(idx!==undefined){try{draftSubs[+idx].cover=await readImage(e.target.files[0]);draftSubs[+idx].coverFallback=null;e.target.parentElement.nextElementSibling.textContent='Nova capa selecionada.'}catch(err){showToast(err.message)}}};
+$('#subsEditor').onclick=e=>{const idx=e.target.dataset.removeSub;if(idx!==undefined){draftSubs.splice(+idx,1);renderSubs()}};
+form.onsubmit=async e=>{e.preventDefault();const name=$('#gameName').value.trim();if(!name){showToast('Digite o nome do jogo.');return}try{const uploaded=await readImage($('#gameCover').files[0]);const game={id:editingId||uid(),name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subs:draftSubs.filter(s=>s.name.trim()).map(s=>({name:s.name.trim(),cover:s.cover||null,coverFallback:s.coverFallback||null,rank:s.rank||''}))};if(editingId){games=games.map(x=>x.id===editingId?game:x)}else games.push(game);dialog.close();render();save()}catch(err){showToast(err.message)}};
+grid.onclick=e=>{const b=e.target.closest('button[data-action]');if(!b)return;const i=games.findIndex(g=>g.id===b.dataset.id);if(i<0)return;switch(b.dataset.action){case'edit':openEditor(games[i].id);break;case'delete':if(confirm(`Excluir "${games[i].name}" do ranking?`)){games.splice(i,1);render();save()}break;case'up':if(i>0){[games[i-1],games[i]]=[games[i],games[i-1]];render();save()}break;case'down':if(i<games.length-1){[games[i+1],games[i]]=[games[i],games[i+1]];render();save()}break}};
+$('#saveBtn').onclick=save;
+$('#rankingTitle').onblur=()=>{save()};
+$('#backupBtn').onclick=()=>{const data={format:'game-ranking-backup',version:1,title:$('#rankingTitle').textContent.trim(),games};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'game-ranking-backup.json');showToast('Backup baixado!')};
+function downloadBlob(blob,name){const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('#importBtn').onclick=()=>$('#backupFile').click();
+$('#backupFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.games))throw Error('Arquivo de backup inválido.');if(confirm('Importar este backup? O ranking atual será substituído.')){games=d.games;$('#rankingTitle').textContent=d.title||'Meu ranking de games';render();save();showToast('Backup importado!')}}catch(err){showToast(err.message||'Não foi possível importar.')}e.target.value=''};
+function loadImage(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=src})}
+$('#exportBtn').onclick=async()=>{
+ if(!games.length){showToast('Adicione jogos antes de exportar.');return}
+ const title=$('#rankingTitle').textContent.trim()||'Meu ranking';
+ const cols=3, cardW=430, cardH=390, gap=34, margin=58, titleH=112, rows=Math.ceil(games.length/cols);
+ const canvas=document.createElement('canvas');canvas.width=margin*2+cols*cardW+(cols-1)*gap;canvas.height=margin*2+titleH+rows*cardH+(rows-1)*gap;
+ const c=canvas.getContext('2d');c.fillStyle='#101010';c.fillRect(0,0,canvas.width,canvas.height);
+ c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--red').trim()||'#e44747';c.font='800 17px Arial';c.fillText('GAZO GAMES',margin,margin+18);c.fillStyle='#fff';c.font='900 38px Arial';c.fillText(title,margin,margin+70);
+ for(let i=0;i<games.length;i++){
+   const g=games[i],x=margin+(i%cols)*(cardW+gap),y=margin+titleH+Math.floor(i/cols)*(cardH+gap);
+   const rankW=48, coverW=245, coverH=cardH-76, coverX=x+rankW+12, coverY=y;
+   c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--red').trim()||'#e44747';c.font='900 25px Arial';c.fillText(String(i+1).padStart(2,'0'),x,y+coverH/2+9);
+   const img=g.cover?(await loadImage(g.cover))||(g.coverFallback?await loadImage(g.coverFallback):null):null;
+   c.fillStyle='#242424';c.fillRect(coverX,coverY,coverW,coverH);
+   if(img){const r=Math.max(coverW/img.width,coverH/img.height),w=img.width*r,h=img.height*r;c.save();c.beginPath();c.rect(coverX,coverY,coverW,coverH);c.clip();c.drawImage(img,coverX+(coverW-w)/2,coverY+(coverH-h)/2,w,h);c.restore()}
+   else{c.fillStyle='#888';c.font='16px Arial';c.fillText('CAPA NÃO ADICIONADA',coverX+18,coverY+70)}
+   const subs=(g.subs||[]).filter(s=>s.name||s.cover), sx=coverX+coverW+17;let sy=coverY+8;
+   if(subs.length){c.fillStyle='#999';c.font='bold 12px Arial';c.fillText('CANDIDATOS',sx,sy+10);sy+=22}
+   for(const sub of subs.slice(0,3)){
+     const si=sub.cover?(await loadImage(sub.cover))||(sub.coverFallback?await loadImage(sub.coverFallback):null):null;
+     if(si){const w=78,h=112,r=Math.max(w/si.width,h/si.height);c.save();c.beginPath();c.rect(sx,sy,w,h);c.clip();c.drawImage(si,sx+(w-si.width*r)/2,sy+(h-si.height*r)/2,si.width*r,si.height*r);c.restore()}
+     else{c.fillStyle='#292929';c.fillRect(sx,sy,78,54);c.fillStyle='#ddd';c.font='bold 13px Arial';c.fillText((sub.name||'SUB').slice(0,10),sx+5,sy+30)}
+     sy+=120;
+   }
+   if(subs.length>3){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(`+${subs.length-3} candidatos`,sx,sy+4)}
+   c.fillStyle='#fff';c.font='bold 19px Arial';wrapText(c,g.name,x,y+cardH-50,cardW,23);
+   const names=subs.map(s=>s.name?`${s.name}${s.rank?` [${s.rank}]`:''}`:'').filter(Boolean);if(names.length){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(names.join(' · ').slice(0,55),x,y+cardH-12)}
+   if(g.rank){c.fillStyle='#f0c45b';c.font='bold 13px Arial';c.fillText(`CLASSIFICAÇÃO ${g.rank}`,x,y+cardH-29)}
+ }
+ function wrapText(ctx,text,x,y,maxWidth,lineHeight){let line='',yy=y;ctx.font='bold 19px Arial';for(const word of text.split(' ')){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,yy);line=word;yy+=lineHeight}else line=test}ctx.fillText(line,x,yy)}
+ canvas.toBlob(blob=>{if(blob){downloadBlob(blob,'meu-ranking-de-games.png');showToast('Imagem do ranking baixada!')}else showToast('Falha ao gerar imagem.')},'image/png')
+};
+load();
+// GAZO GAMES: novas áreas independentes, personalização e backup completo.
+let customLists=[], aboutAnswers={}, editingListId=null;
+const aboutQuestions=['Paixão recente','Franquia favorita','Melhor trilha sonora','Protagonista favorito','Coadjuvante favorito','Antagonista favorito','Melhor história','Melhor gameplay','Não jogou, mas gostaria','Você ama, todos odeiam','Você odeia, todos amam','Melhor arte/visual','Maior surpresa','Maior decepção','Jogo da infância','Jogo relaxante','Jogo estressante','Sempre joga de novo'];
+const legacySave=save;
+save=function(){try{const payload={format:'gazo-games-backup',version:2,title:$('#rankingTitle').textContent.trim(),games,customLists,aboutAnswers,theme:localStorage.getItem((window.gazoThemeKey || 'gazoTheme'))||'#e44747'};localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify(payload));showToast('GAZO GAMES salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Verifique o espaço disponível para imagens.')}};
+const legacyLoad=load;
+load=function(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];customLists=Array.isArray(d.customLists)?d.customLists:[];aboutAnswers=d.aboutAnswers&&typeof d.aboutAnswers==='object'?d.aboutAnswers:{};if(d.title)$('#rankingTitle').textContent=d.title;const theme=d.theme||localStorage.getItem((window.gazoThemeKey || 'gazoTheme'))||'#e44747';applyTheme(theme)}catch(e){games=[];customLists=[];aboutAnswers={}}render();renderLists();renderAbout()};
+function applyTheme(color){document.documentElement.style.setProperty('--red',color);const picker=$('#themeColor');if(picker)picker.value=color;localStorage.setItem((window.gazoThemeKey || 'gazoTheme'),color)}
+$('#themeColor').addEventListener('input',e=>applyTheme(e.target.value));$('#themeToggle').onclick=()=>$('#themeColor').click();
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.tab-page').forEach(x=>x.classList.toggle('active',x.id===({ranking:'rankingPage',lists:'listsPage',friends:'friendsPage',about:'aboutPage'}[btn.dataset.tab])))}));
+function renderLists(){const host=$('#customLists');host.innerHTML='';$('#listsEmpty').classList.toggle('show',customLists.length===0);customLists.forEach(list=>{const card=document.createElement('article');card.className='custom-list-card';card.innerHTML=`<div class="custom-list-head"><h2>${esc(list.title)}</h2><div><button class="icon-btn" data-list-edit="${list.id}">Editar</button> <button class="icon-btn" data-list-delete="${list.id}">Excluir</button></div></div>`; (list.sections||[]).forEach(sec=>{const section=document.createElement('section');section.className='list-section';section.innerHTML=`<h3>${esc(sec.title)}</h3><div class="list-items"></div>`;const items=section.querySelector('.list-items');(sec.items||[]).forEach(item=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`${item.cover?`<img src="${esc(item.cover)}" data-fallback="${esc(item.coverFallback||'')}" alt="">`:'<div class="list-item-placeholder">＋</div>'}<strong>${esc(item.name)}</strong>${tierBadge(item.rank||'')}${item.tag?`<span class="custom-tag">${esc(item.tag)}</span>`:''}`;const coverImg=row.querySelector('img[data-fallback]');if(coverImg)coverImg.addEventListener('error',()=>{if(coverImg.dataset.fallback&&coverImg.src!==coverImg.dataset.fallback){coverImg.src=coverImg.dataset.fallback}else coverImg.remove()});items.appendChild(row)});card.appendChild(section)});host.appendChild(card)})}
+function openListEditor(id=null){editingListId=id;const list=customLists.find(x=>x.id===id);$('#listTitleInput').value=list?.title||'';$('#listDialogTitle').textContent=list?'Editar lista':'Criar lista';const host=$('#listSectionsEditor');host.innerHTML='';(list?.sections||[{title:'',items:[]}]).forEach(sec=>addSectionEditor(sec));$('#listDialog').showModal()}
+function addSectionEditor(section={title:'',items:[]}){const host=$('#listSectionsEditor'),wrap=document.createElement('div');wrap.className='section-editor';wrap.innerHTML=`<div class="section-editor-head"><input class="section-title-input" placeholder="Nome da seção (opcional)" maxlength="80" value="${esc(section.title||'')}"><button type="button" class="icon-btn remove-section">Remover seção</button></div><div class="section-items"></div><button type="button" class="btn btn-ghost add-list-item">＋ Adicionar item</button>`;const items=wrap.querySelector('.section-items');(section.items||[]).forEach(item=>addListItem(items,item));wrap.querySelector('.add-list-item').onclick=()=>addListItem(items);wrap.querySelector('.remove-section').onclick=()=>wrap.remove();host.appendChild(wrap)}
+function addListItem(host,item={}){const row=document.createElement('div');const itemId=uid();row.className='list-item-editor';row.dataset.listItemId=itemId;row.innerHTML=`<div class="list-item-search"><input class="list-catalog-query" data-list-query="${itemId}" type="search" autocomplete="off" placeholder="Pesquisa inteligente: procure um jogo..."><div class="list-catalog-status" data-list-status="${itemId}">Pesquise para encontrar o jogo e preencher nome e capa automaticamente, ou digite manualmente.</div><div class="list-catalog-results" data-list-results="${itemId}"></div></div><input class="item-name" placeholder="Nome do item" maxlength="100" value="${esc(item.name||'')}"><input class="item-tag" placeholder="Quadradinho/rótulo opcional" maxlength="40" value="${esc(item.tag||'')}"><label class="item-image-label">Imagem<input class="item-image" type="file" accept="image/*"></label><input type="hidden" class="item-cover" value="${esc(item.cover||'')}"><input type="hidden" class="item-cover-fallback" value="${esc(item.coverFallback||'')}"><label class="item-rank-label">Classificação${tierSelect(item.rank||'','class="item-rank"')}</label><button type="button" class="icon-btn remove-item">×</button>`;row.querySelector('.item-image').onchange=async e=>{try{row.querySelector('.item-cover').value=await readImage(e.target.files[0])||'';row.querySelector('.item-cover-fallback').value=''}catch(err){showToast(err.message)}};row.querySelector('.remove-item').onclick=()=>row.remove();host.appendChild(row)}
+let listSearchTimers=new Map();
+$('#listSectionsEditor').oninput=e=>{const queryId=e.target.dataset.listQuery;if(queryId===undefined)return;clearTimeout(listSearchTimers.get(queryId));const q=e.target.value.trim();const status=$(`[data-list-status="${queryId}"]`),results=$(`[data-list-results="${queryId}"]`);if(q.length<2){if(status)status.textContent='Digite pelo menos 2 letras para pesquisar.';if(results)results.innerHTML='';return}listSearchTimers.set(queryId,setTimeout(()=>searchCatalog(q,null,queryId),350))};
+$('#listSectionsEditor').onkeydown=e=>{const queryId=e.target.dataset.listQuery;if(queryId!==undefined&&e.key==='Enter'){e.preventDefault();clearTimeout(listSearchTimers.get(queryId));searchCatalog(e.target.value,null,queryId)}};
+$('#createListBtn').onclick=()=>{openListEditor();$('#listTitleInput').value=$('#newListName').value.trim();$('#newListName').value=''};$('#addSectionBtn').onclick=()=>addSectionEditor();$('#closeListDialog').onclick=$('#cancelListDialog').onclick=()=>$('#listDialog').close();
+$('#listForm').onsubmit=e=>{e.preventDefault();const sections=[...$('#listSectionsEditor').children].map(el=>({title:el.querySelector('.section-title-input').value.trim(),items:[...el.querySelectorAll('.list-item-editor')].map(r=>({name:r.querySelector('.item-name').value.trim(),tag:r.querySelector('.item-tag').value.trim(),cover:r.querySelector('.item-cover').value||null,coverFallback:r.querySelector('.item-cover-fallback').value||null,rank:r.querySelector('.item-rank').value||''})).filter(x=>x.name)})).filter(s=>s.title||s.items.length);const data={id:editingListId||uid(),title:$('#listTitleInput').value.trim(),sections};if(!data.title){showToast('Dê um nome à lista.');return}if(editingListId)customLists=customLists.map(x=>x.id===editingListId?data:x);else customLists.push(data);$('#listDialog').close();renderLists();save()};
+$('#customLists').onclick=e=>{const edit=e.target.closest('[data-list-edit]'),del=e.target.closest('[data-list-delete]');if(edit)openListEditor(edit.dataset.listEdit);if(del&&confirm('Excluir esta lista?')){customLists=customLists.filter(x=>x.id!==del.dataset.listDelete);renderLists();save()}};
+function renderAbout(){const host=$('#aboutGrid');host.innerHTML='';aboutQuestions.forEach((q,i)=>{const data=aboutAnswers[i]||{};const card=document.createElement('article');card.className='about-card';card.innerHTML=`<h3>${esc(q)}</h3><input data-about-answer="${i}" maxlength="160" placeholder="Sua resposta..." value="${esc(data.answer||'')}"><label class="about-image-label">＋ Adicionar imagem<input type="file" accept="image/*" data-about-image="${i}"></label>${data.image?`<img class="about-image" src="${data.image}" alt="Imagem para ${esc(q)}">`:''}`;host.appendChild(card)})}
+$('#aboutGrid').onchange=async e=>{const i=e.target.dataset.aboutImage;if(i===undefined)return;try{aboutAnswers[i]=aboutAnswers[i]||{};aboutAnswers[i].image=await readImage(e.target.files[0]);renderAbout();save()}catch(err){showToast(err.message)}};$('#aboutGrid').oninput=e=>{const i=e.target.dataset.aboutAnswer;if(i===undefined)return;aboutAnswers[i]=aboutAnswers[i]||{};aboutAnswers[i].answer=e.target.value;try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');Object.assign(d,{format:'gazo-games-backup',version:2,title:$('#rankingTitle').textContent.trim(),games,customLists,aboutAnswers,theme:localStorage.getItem((window.gazoThemeKey || 'gazoTheme'))||'#e44747'});localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify(d))}catch(err){}};
+// O backup atual passa a carregar também as novas áreas, mantendo leitura de backups antigos.
+$('#backupBtn').onclick=()=>{const data={format:'gazo-games-backup',version:2,title:$('#rankingTitle').textContent.trim(),games,customLists,aboutAnswers,theme:localStorage.getItem((window.gazoThemeKey || 'gazoTheme'))||'#e44747'};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'gazo-games-backup.json');showToast('Backup completo baixado!')};
+$('#importBtn').onclick=()=>$('#backupFile').click();$('#backupFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.games))throw Error('Arquivo de backup inválido.');if(confirm('Importar este backup? Os dados atuais serão substituídos.')){games=d.games;customLists=Array.isArray(d.customLists)?d.customLists:[];aboutAnswers=d.aboutAnswers&&typeof d.aboutAnswers==='object'?d.aboutAnswers:{};$('#rankingTitle').textContent=d.title||'Meu ranking de games';applyTheme(d.theme||'#e44747');render();renderLists();renderAbout();save();showToast('Backup importado!')}}catch(err){showToast(err.message||'Não foi possível importar.')}e.target.value=''};
+// Até 100 jogos no ranking principal.
+const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&&!editingId){e.preventDefault();showToast('O limite do ranking é 100 jogos.');return}return originalSubmit(e)};
+
+// ===== GAZO GAMES V2: autenticação própria por e-mail e senha =====
+(() => {
+  const SUPABASE_URL = 'https://zueaxaktqkgdoujnhorn.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_tL-kB3on9Svsv8eBql6vnA_U_oE1g3O';
+  const authClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  window.gazoAuth = authClient;
+  let authMode = 'login';
+  const $auth = (id) => document.getElementById(id);
+  const authScreen = $auth('authScreen');
+  const setMessage = (message, error = false) => {
+    const el = $auth('authMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error);
+  };
+  const setMode = (mode) => {
+    authMode = mode; const signup = mode === 'signup', recovery = mode === 'recovery', newPassword = mode === 'newpassword';
+    $auth('authHeading').textContent = recovery ? 'RECUPERAR SENHA' : newPassword ? 'NOVA SENHA' : signup ? 'CRIAR SUA CONTA' : 'BEM-VINDO DE VOLTA';
+    $auth('authSubtitle').textContent = recovery ? 'Vamos enviar um link para seu e-mail.' : newPassword ? 'Escolha uma nova senha para sua conta.' : signup ? 'Crie sua conta exclusiva do GAZO GAMES.' : 'Entre na sua conta para acessar sua coleção.';
+    $auth('usernameField').hidden = !signup; $auth('confirmPasswordField').hidden = !(signup || newPassword);
+    $auth('passwordField').hidden = recovery; $auth('forgotPasswordBtn').hidden = signup || recovery || newPassword;
+    $auth('resendConfirmationBtn').hidden = signup || recovery || newPassword;
+    $auth('authSubmit').textContent = recovery ? 'ENVIAR LINK' : newPassword ? 'SALVAR NOVA SENHA' : signup ? 'CRIAR CONTA' : 'ENTRAR';
+    $auth('authSwitchText').textContent = signup ? 'Já tem uma conta?' : 'Ainda não tem conta?';
+    $auth('authSwitchBtn').textContent = signup ? 'FAZER LOGIN' : 'CRIAR CONTA';
+    $auth('authSwitchBtn').hidden = recovery || newPassword;
+    $auth('authPassword').required = !(recovery); $auth('authPasswordConfirm').required = signup || newPassword; $auth('authUsername').required = signup;
+    $auth('authUsername').value = ''; $auth('authPassword').value = ''; $auth('authPasswordConfirm').value = ''; setMessage('');
+  };
+  const profileDialog = $auth('profileDialog');
+  const profileMessage = (message, error = false) => { const el = $auth('profileMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error); };
+  const mediaBucket = 'profile-media';
+  let savedAvatarUrl = '', savedBannerUrl = '';
+  const updateAvatarPreview = (url) => {
+    const img = $auth('profileAvatarPreview'), fallback = $auth('profileAvatarFallback');
+    if (url) { img.src = url; img.hidden = false; fallback.hidden = true; }
+    else { img.removeAttribute('src'); img.hidden = true; fallback.hidden = false; }
+  };
+  const updateBannerPreview = (url) => {
+    const img = $auth('profileBannerPreview'), fallback = $auth('profileCoverFallback');
+    if (url) { img.src = url; img.hidden = false; fallback.hidden = true; }
+    else { img.removeAttribute('src'); img.hidden = true; fallback.hidden = false; }
+  };
+  const cropEditors = {
+    avatar: { stage: $auth('avatarCropStage'), image: $auth('avatarCropImage'), tools: $auth('avatarCropTools'), zoom: $auth('avatarZoom'), file: null, url: '', scale: 1, x: 0, y: 0, pointer: null, output: [512, 512] },
+    banner: { stage: $auth('bannerCropStage'), image: $auth('bannerCropImage'), tools: $auth('bannerCropTools'), zoom: $auth('bannerZoom'), file: null, url: '', scale: 1, x: 0, y: 0, pointer: null, output: [1500, 500] }
+  };
+  const paintCrop = editor => { editor.image.style.transform = `translate(calc(-50% + ${editor.x}px), calc(-50% + ${editor.y}px)) scale(${editor.scale})`; };
+  const clampCrop = editor => {
+    const r = editor.stage.getBoundingClientRect(), img = editor.image;
+    if (!img.naturalWidth || !r.width || !r.height) return;
+    const cover = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight) * editor.scale;
+    const maxX = Math.max(0, (img.naturalWidth * cover - r.width) / 2);
+    const maxY = Math.max(0, (img.naturalHeight * cover - r.height) / 2);
+    editor.x = Math.max(-maxX, Math.min(maxX, editor.x)); editor.y = Math.max(-maxY, Math.min(maxY, editor.y));
+  };
+  const setCropZoom = editor => { editor.scale = Number(editor.zoom.value) || 1; clampCrop(editor); paintCrop(editor); };
+  const setupCrop = (kind, file) => {
+    const editor = cropEditors[kind];
+    if (editor.url) URL.revokeObjectURL(editor.url);
+    editor.file = file; editor.url = URL.createObjectURL(file); editor.scale = 1; editor.x = 0; editor.y = 0;
+    editor.zoom.value = '1'; editor.image.src = editor.url; editor.tools.hidden = false; paintCrop(editor);
+    const preview = kind === 'avatar' ? updateAvatarPreview : updateBannerPreview;
+    preview(editor.url);
+    editor.image.onload = () => { editor.scale = 1; editor.zoom.value = '1'; paintCrop(editor); };
+  };
+  const previewSelectedFile = (input, kind) => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      input.value = ''; profileMessage('Escolha uma imagem de até 5 MB.', true); return;
+    }
+    setupCrop(kind, file); profileMessage('Agora ajuste o enquadramento e salve o perfil.');
+  };
+  $auth('profileAvatarFile').addEventListener('change', e => previewSelectedFile(e.target, 'avatar'));
+  $auth('profileBannerFile').addEventListener('change', e => previewSelectedFile(e.target, 'banner'));
+  Object.values(cropEditors).forEach(editor => {
+    editor.zoom.addEventListener('input', () => setCropZoom(editor));
+    editor.stage.addEventListener('pointerdown', e => { editor.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; editor.stage.setPointerCapture(e.pointerId); });
+    editor.stage.addEventListener('pointermove', e => { if (!editor.pointer || editor.pointer.id !== e.pointerId) return; editor.x += e.clientX - editor.pointer.x; editor.y += e.clientY - editor.pointer.y; editor.pointer.x = e.clientX; editor.pointer.y = e.clientY; clampCrop(editor); paintCrop(editor); });
+    const stopDrag = () => { editor.pointer = null; };
+    editor.stage.addEventListener('pointerup', stopDrag); editor.stage.addEventListener('pointercancel', stopDrag);
+  });
+  const makeCroppedFile = async kind => {
+    const editor = cropEditors[kind]; if (!editor.file) return null;
+    const source = new Image(); source.src = editor.url;
+    await new Promise((resolve, reject) => { if (source.complete && source.naturalWidth) resolve(); else { source.onload = resolve; source.onerror = () => reject(new Error('Não foi possível abrir uma das imagens.')); } });
+    const [width, height] = editor.output, rect = editor.stage.getBoundingClientRect();
+    const cover = Math.max(rect.width / source.naturalWidth, rect.height / source.naturalHeight) * editor.scale;
+    const drawW = source.naturalWidth * cover, drawH = source.naturalHeight * cover;
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const x = (width - drawW) / 2 + (editor.x / rect.width) * width;
+    const y = (height - drawH) / 2 + (editor.y / rect.height) * height;
+    ctx.drawImage(source, x, y, drawW, drawH);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
+    if (!blob) throw new Error('Não foi possível preparar a imagem.');
+    return new File([blob], `${kind}-gazo.jpg`, { type: 'image/jpeg' });
+  };
+  const uploadProfileImage = async (userId, file, kind) => {
+    if (!file) return null;
+    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) throw new Error('Cada imagem deve ter até 5 MB.');
+    const ext = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[file.type];
+    if (!ext) throw new Error('Formato não aceito. Use JPG, PNG, WEBP ou GIF.');
+    const path = `${userId}/${kind}-${Date.now()}.${ext}`;
+    const { error } = await authClient.storage.from(mediaBucket).upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' });
+    if (error) throw error;
+    return authClient.storage.from(mediaBucket).getPublicUrl(path).data.publicUrl;
+  };
+  const openProfile = async () => {
+    profileMessage('Carregando perfil...');
+    $auth('profileUsername').value = ''; $auth('profileDisplayName').value = ''; $auth('profileBio').value = '';
+    $auth('profileAvatarFile').value = ''; $auth('profileBannerFile').value = '';
+    Object.values(cropEditors).forEach(editor => { editor.file = null; editor.tools.hidden = true; editor.scale = 1; editor.x = 0; editor.y = 0; editor.zoom.value = '1'; if (editor.url) URL.revokeObjectURL(editor.url); editor.url = ''; });
+    savedAvatarUrl = ''; savedBannerUrl = ''; updateAvatarPreview(''); updateBannerPreview('');
+    profileDialog.showModal();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
+    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio').eq('id', user.id).single();
+    if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
+    $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
+    $auth('profileBio').value = data.bio || ''; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
+  };
+  $auth('closeProfileDialog').addEventListener('click', () => profileDialog.close());
+  $auth('cancelProfileDialog').addEventListener('click', () => profileDialog.close());
+  $auth('profileForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const saveButton = $auth('saveProfileBtn');
+    const display_name = $auth('profileDisplayName').value.trim();
+    const bio = $auth('profileBio').value.trim();
+    let avatarFile = null, bannerFile = null;
+    if (!display_name || display_name.length > 40) { profileMessage('Informe um nome de exibição com até 40 caracteres.', true); return; }
+    for (const file of [avatarFile, bannerFile]) if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) { profileMessage('Escolha imagens de até 5 MB.', true); return; }
+    saveButton.disabled = true; profileMessage('Salvando imagens e perfil...');
+    try {
+      const { data: { user } } = await authClient.auth.getUser();
+      if (!user) throw new Error('Sua sessão expirou. Entre novamente.');
+      avatarFile = await makeCroppedFile('avatar'); bannerFile = await makeCroppedFile('banner');
+      const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
+      const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
+      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, updated_at: new Date().toISOString() }).eq('id', user.id);
+      if (error) throw error;
+      savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
+      const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
+      const accountAvatar = $auth('accountMenu')?.querySelector('.account-avatar'); if (accountAvatar) { if (avatar_url) { accountAvatar.src = avatar_url; accountAvatar.hidden = false; } else { accountAvatar.removeAttribute('src'); accountAvatar.hidden = true; } }
+      updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl);
+      profileMessage('Perfil salvo com sucesso!'); showToast('Perfil atualizado!');
+      setTimeout(() => profileDialog.close(), 700);
+    } catch (error) { profileMessage('Não foi possível salvar: ' + (error?.message || 'Erro desconhecido.'), true); }
+    finally { saveButton.disabled = false; }
+  });
+  const refreshAccountIdentity = async (user) => {
+    const menu = $auth('accountMenu'); if (!menu) return;
+    const { data } = await authClient.from('profiles').select('display_name, avatar_url').eq('id', user.id).single();
+    const label = menu.querySelector('.account-label'); if (label && data?.display_name) label.textContent = data.display_name;
+    const avatar = menu.querySelector('.account-avatar');
+    if (avatar) { if (data?.avatar_url) { avatar.src = data.avatar_url; avatar.hidden = false; } else { avatar.removeAttribute('src'); avatar.hidden = true; } }
+  };
+  const showApp = (user) => {
+    const safeId = user.id.replace(/[^a-zA-Z0-9_-]/g, '');
+    window.gazoStorageKey = `gazo-games-user-${safeId}`; window.gazoThemeKey = `gazo-theme-user-${safeId}`;
+    document.body.classList.remove('auth-required'); authScreen.hidden = true; load();
+    const topActions = document.querySelector('.top-actions');
+    if (topActions && !$auth('accountMenu')) {
+      const wrap = document.createElement('div'); wrap.id = 'accountMenu'; wrap.className = 'account-menu';
+      const avatar = document.createElement('img'); avatar.className = 'account-avatar'; avatar.alt = 'Foto de perfil'; avatar.hidden = true;
+      const label = document.createElement('span'); label.className = 'account-label';
+      label.textContent = user.user_metadata?.username || user.email || 'Minha conta';
+      const profile = document.createElement('button'); profile.className = 'btn btn-ghost'; profile.type = 'button'; profile.textContent = 'Meu perfil'; profile.addEventListener('click', openProfile);
+      const logout = document.createElement('button'); logout.className = 'btn btn-ghost'; logout.type = 'button'; logout.textContent = 'Sair';
+      logout.addEventListener('click', async () => { logout.disabled = true; const { error } = await authClient.auth.signOut(); if (error) { showToast(error.message); logout.disabled = false; } });
+      wrap.append(avatar, label, profile, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
+    } else if ($auth('accountMenu')) { $auth('accountMenu').querySelector('.account-label').textContent = user.user_metadata?.username || user.email || 'Minha conta'; refreshAccountIdentity(user); }
+  };
+  const showAuth = () => { document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
+  $auth('authSwitchBtn').addEventListener('click', () => setMode(authMode === 'signup' ? 'login' : 'signup'));
+  $auth('forgotPasswordBtn').addEventListener('click', () => setMode('recovery'));
+  $auth('resendConfirmationBtn').addEventListener('click', async () => {
+    const email = $auth('authEmail').value.trim();
+    if (!email) { setMessage('Digite seu e-mail no campo acima primeiro.', true); $auth('authEmail').focus(); return; }
+    const button = $auth('resendConfirmationBtn'); button.disabled = true; setMessage('Enviando novo e-mail de confirmação...');
+    try {
+      const { error } = await authClient.auth.resend({ type: 'signup', email, options: { emailRedirectTo: window.location.origin } });
+      if (error) throw error;
+      setMessage('Solicitação enviada! Confira sua caixa de entrada e o spam. Use somente o e-mail mais recente.');
+    } catch (error) {
+      let message = error?.message || 'Não foi possível reenviar o e-mail.';
+      if (/already confirmed/i.test(message)) message = 'Esse e-mail já foi confirmado. Tente entrar com sua senha.';
+      setMessage(message, true);
+    } finally { button.disabled = false; }
+  });
+  $auth('authForm').addEventListener('submit', async (event) => {
+    event.preventDefault(); const submit = $auth('authSubmit'); submit.disabled = true; setMessage('Só um instante...');
+    const email = $auth('authEmail').value.trim(), password = $auth('authPassword').value;
+    try {
+      if (authMode === 'newpassword') {
+        const confirm = $auth('authPasswordConfirm').value;
+        if (password.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        if (password !== confirm) throw new Error('As senhas não coincidem.');
+        const { error } = await authClient.auth.updateUser({ password });
+        if (error) throw error;
+        await authClient.auth.signOut(); showAuth(); setMessage('Senha atualizada! Agora entre com sua nova senha.');
+      } else if (authMode === 'signup') {
+        const username = $auth('authUsername').value.trim().toLowerCase(), confirm = $auth('authPasswordConfirm').value;
+        if (!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error('Use de 3 a 20 caracteres: letras sem acento, números ou _.');
+        if (password.length < 8) throw new Error('A senha precisa ter pelo menos 8 caracteres.');
+        if (password !== confirm) throw new Error('As senhas não coincidem.');
+        const { data, error } = await authClient.auth.signUp({ email, password, options: { data: { username, display_name: username } } });
+        if (error) throw error;
+        if (data.session && data.user) showApp(data.user);
+        else if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setMode('login'); setMessage('Esse e-mail já foi usado. Se a confirmação ainda estiver pendente, use o botão Reenviar e-mail de confirmação.');
+        } else { setMode('login'); setMessage('Conta criada! Confira seu e-mail e confirme o cadastro antes de entrar. Se o link vencer, use Reenviar e-mail de confirmação.'); } 
+      } else if (authMode === 'recovery') {
+        const { error } = await authClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.href.split('#')[0] });
+        if (error) throw error;
+        setMessage('Se esse e-mail estiver cadastrado, você receberá um link para redefinir a senha.');
+      } else {
+        const { data, error } = await authClient.auth.signInWithPassword({ email, password });
+        if (error) throw error; showApp(data.user);
+      }
+    } catch (error) {
+      let message = error?.message || 'Não foi possível concluir. Tente novamente.';
+      if (/duplicate key|unique constraint/i.test(message)) message = 'Esse nome de usuário já está em uso. Escolha outro.';
+      if (/invalid login credentials/i.test(message)) message = 'E-mail ou senha incorretos.';
+      setMessage(message, true);
+    } finally { submit.disabled = false; }
+  });
+  authClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      showAuth(); setMode('newpassword');
+    }
+    if (event === 'SIGNED_OUT') showAuth();
+    if (event === 'SIGNED_IN' && session?.user) showApp(session.user);
+  });
+  authClient.auth.getSession().then(({ data, error }) => {
+    if (error) { showAuth(); setMessage('Não foi possível verificar sua sessão. Entre novamente.', true); }
+    else if (data.session?.user) showApp(data.session.user); else showAuth();
+  });
+})();
+
+
+// ===== GAZO GAMES: sistema de amizades =====
+(() => {
+  const client = window.gazoAuth;
+  if (!client) return;
+  const $f = id => document.getElementById(id);
+  const state = { user: null, busy: false };
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const setStatus = (message, error=false) => { const el=$f('friendSearchStatus'); if(el){el.textContent=message;el.classList.toggle('is-error',error);} };
+  const avatar = (profile) => profile.avatar_url ? `<img class="friend-avatar" src="${safe(profile.avatar_url)}" alt="">` : `<span class="friend-avatar friend-avatar-fallback">${safe((profile.display_name||profile.username||'?').slice(0,1).toUpperCase())}</span>`;
+  const personName = p => safe(p.display_name || p.username || 'Jogador');
+  const personMeta = p => p.username ? `@${safe(p.username)}` : 'Usuário GAZO';
+  const empty = msg => `<p class="friend-empty">${msg}</p>`;
+
+  async function loadFriendData() {
+    const {data:{user}} = await client.auth.getUser();
+    if (!user) return;
+    state.user=user;
+    const {data: rows, error} = await client.from('friendships').select('id,requester_id,addressee_id,status,created_at').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`).order('created_at',{ascending:false});
+    if(error) throw error;
+    const records=rows||[];
+    const ids=[...new Set(records.flatMap(r=>[r.requester_id,r.addressee_id]).filter(id=>id!==user.id))];
+    let people=[];
+    if(ids.length){const result=await client.from('profiles').select('id,username,display_name,avatar_url,bio').in('id',ids);if(result.error)throw result.error;people=result.data||[];}
+    const byId=new Map(people.map(p=>[p.id,p]));
+    const incoming=records.filter(r=>r.status==='pending'&&r.addressee_id===user.id);
+    const outgoing=records.filter(r=>r.status==='pending'&&r.requester_id===user.id);
+    const friends=records.filter(r=>r.status==='accepted');
+    $f('incomingCount').textContent=incoming.length;$f('outgoingCount').textContent=outgoing.length;$f('friendsCount').textContent=friends.length;
+    $f('incomingRequests').innerHTML=incoming.length?incoming.map(r=>{const p=byId.get(r.requester_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-primary btn-small" data-friend-action="accept" data-id="${r.id}">Aceitar</button><button class="btn btn-ghost btn-small" data-friend-action="decline" data-id="${r.id}">Recusar</button></div></article>`}).join(''):empty('Nenhuma solicitação recebida.');
+    $f('outgoingRequests').innerHTML=outgoing.length?outgoing.map(r=>{const p=byId.get(r.addressee_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><span class="friend-pending">Pendente</span></article>`}).join(''):empty('Nenhuma solicitação enviada.');
+    $f('friendsList').innerHTML=friends.length?friends.map(r=>{const id=r.requester_id===user.id?r.addressee_id:r.requester_id,p=byId.get(id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><button class="btn btn-ghost btn-small" data-friend-action="remove" data-id="${r.id}">Remover</button></article>`}).join(''):empty('Você ainda não adicionou amigos.');
+  }
+
+  async function searchPeople() {
+    const q=$f('friendSearchInput').value.trim().replace(/^@/,'');
+    $f('friendSearchResults').innerHTML='';
+    if(q.length<2){setStatus('Digite pelo menos 2 caracteres para pesquisar.',true);return;}
+    const button=$f('friendSearchBtn');button.disabled=true;setStatus('Procurando jogadores...');
+    try {
+      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error('Entre na sua conta para procurar amigos.');
+      const [byUsername,byDisplay]=await Promise.all([
+        client.from('profiles').select('id,username,display_name,avatar_url,bio').ilike('username',`%${q}%`).neq('id',user.id).limit(15),
+        client.from('profiles').select('id,username,display_name,avatar_url,bio').ilike('display_name',`%${q}%`).neq('id',user.id).limit(15)
+      ]);
+      if(byUsername.error)throw byUsername.error;if(byDisplay.error)throw byDisplay.error;
+      const people=[...new Map([...(byUsername.data||[]),...(byDisplay.data||[])].map(p=>[p.id,p])).values()].slice(0,15);
+      if(!people.length){setStatus('Nenhum jogador encontrado. Confira a escrita do nome.');return;}
+      const {data:rels,error:relError}=await client.from('friendships').select('requester_id,addressee_id,status').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+      if(relError)throw relError;
+      const relByOther=new Map((rels||[]).map(r=>[r.requester_id===user.id?r.addressee_id:r.requester_id,r]));
+      $f('friendSearchResults').innerHTML=people.map(p=>{const rel=relByOther.get(p.id);let action='';
+        if(rel?.status==='accepted') action='<span class="friend-state">Amigos</span>';
+        else if(rel?.status==='pending'&&rel.requester_id===user.id) action='<span class="friend-state">Solicitação enviada</span>';
+        else if(rel?.status==='pending') action='<span class="friend-state">Enviou uma solicitação</span>';
+        else action=`<button class="btn btn-primary btn-small" data-friend-add="${p.id}">＋ Adicionar amigo</button>`;
+        return `<article class="friend-row search-person">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small>${p.bio?`<small class="friend-bio">${safe(p.bio)}</small>`:''}</div>${action}</article>`;
+      }).join('');
+      setStatus(`${people.length} jogador(es) encontrado(s).`);
+    } catch(error){setStatus(error.message||'Não foi possível pesquisar.',true);}
+    finally{button.disabled=false;}
+  }
+
+  $f('friendSearchBtn').addEventListener('click',searchPeople);
+  $f('friendSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPeople();}});
+  $f('friendSearchResults').addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-friend-add]');if(!btn)return;
+    btn.disabled=true;
+    try{
+      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error('Sua sessão expirou. Entre novamente.');
+      const target=btn.dataset.friendAdd;
+      const {data:existing,error:checkError}=await client.from('friendships').select('id,status').or(`and(requester_id.eq.${user.id},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${user.id})`).limit(1);
+      if(checkError)throw checkError;
+      if(existing?.[0]?.status==='accepted')throw new Error('Vocês já são amigos.');
+      if(existing?.[0]?.status==='pending')throw new Error('Já existe uma solicitação entre vocês.');
+      if(existing?.[0]?.status==='declined'){const {error}=await client.from('friendships').delete().eq('id',existing[0].id);if(error)throw error;}
+      const {error}=await client.from('friendships').insert({requester_id:user.id,addressee_id:target,status:'pending'});if(error)throw error;
+      btn.replaceWith(Object.assign(document.createElement('span'),{className:'friend-state',textContent:'Solicitação enviada'}));
+      setStatus('Solicitação de amizade enviada!');await loadFriendData();
+    }catch(error){setStatus(error.message||'Não foi possível enviar a solicitação.',true);btn.disabled=false;}
+  });
+  document.querySelectorAll('#incomingRequests,#friendsList').forEach(host=>host.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-friend-action]');if(!btn)return;
+    const action=btn.dataset.friendAction;btn.disabled=true;
+    try{
+      let result;
+      if(action==='accept'||action==='decline') result=await client.from('friendships').update({status:action==='accept'?'accepted':'declined',updated_at:new Date().toISOString()}).eq('id',btn.dataset.id).eq('status','pending');
+      else if(action==='remove') {if(!confirm('Remover esta amizade?')){btn.disabled=false;return;}result=await client.from('friendships').delete().eq('id',btn.dataset.id);}
+      if(result?.error)throw result.error;
+      await loadFriendData();
+    }catch(error){showToast(error.message||'Não foi possível atualizar a amizade.');btn.disabled=false;}
+  }));
+  document.querySelector('[data-tab="friends"]')?.addEventListener('click',()=>loadFriendData().catch(e=>setStatus(e.message,true)));
+  client.auth.onAuthStateChange((event,session)=>{if(session?.user)loadFriendData().catch(()=>{});});
+})();

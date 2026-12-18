@@ -1,0 +1,21 @@
+GAZO GAMES
+
+Abra o arquivo index.html em um navegador moderno. O projeto é estático e salva os dados localmente no navegador.
+
+Áreas incluídas:
+- Ranking de Jogos (mantém pesquisa no catálogo e cadastro manual; limite de 100 jogos).
+- Listas (listas independentes, seções personalizadas, itens, imagens e rótulos/quadradinhos).
+- Sobre Você (perguntas gamer com respostas e imagens).
+- Personalização da cor de destaque, incluindo os números das posições e a imagem exportada.
+- Catálogo Amplo com resultados automáticos ao digitar, seleção direta para o ranking e pesquisa equivalente dentro de cada SUB.
+- Favicon G estilizado branco sobre fundo vermelho.
+- Crédito: Desenvolvido por Marcos Aurelio.
+- Backup JSON completo e importação compatível com backups antigos do Game Ranking.
+
+Observações:
+- Os dados ficam no armazenamento local do navegador. Faça backups regularmente.
+- As pesquisas no catálogo dependem de conexão com a internet. As imagens são miniaturas disponíveis no catálogo consultado e nem sempre correspondem à capa oficial; o usuário pode substituir qualquer imagem manualmente.
+- Para preservar imagens no backup, use o botão Baixar backup; as imagens enviadas são incorporadas ao arquivo.
+
+PESQUISA AUTOMATICA DE JOGOS
+A pesquisa agora prioriza resultados do tipo jogo da Steam Store e usa artes associadas ao app. Se a busca principal não retornar resultados, tenta páginas da Wikipédia identificadas como jogos; resultados biográficos genéricos são filtrados. Alguns títulos fora desses catálogos ainda podem exigir capa manual. A pesquisa depende de serviços externos e conexão com a internet.
