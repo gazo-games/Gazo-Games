@@ -341,7 +341,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       const label = document.createElement('span'); label.className = 'account-label';
       label.textContent = user.user_metadata?.username || user.email || 'Minha conta';
       const profile = document.createElement('button'); profile.className = 'btn btn-ghost'; profile.type = 'button'; profile.textContent = 'Meu perfil'; profile.addEventListener('click', openProfile);
-      const friends = document.createElement('button'); friends.className = 'btn btn-ghost account-friends-btn'; friends.type = 'button'; friends.textContent = 'Amigos'; friends.addEventListener('click', () => document.querySelector('[data-tab=\"friends\"]')?.click());
+      const friends = document.createElement('button'); friends.className = 'btn btn-ghost account-friends-btn'; friends.type = 'button'; friends.textContent = 'Amigos'; friends.addEventListener('click', () => { document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.tab-page').forEach(x=>x.classList.toggle('active',x.id==='friendsPage')); });
       const logout = document.createElement('button'); logout.className = 'btn btn-ghost'; logout.type = 'button'; logout.textContent = 'Sair';
       logout.addEventListener('click', async () => { logout.disabled = true; const { error } = await authClient.auth.signOut(); if (error) { showToast(error.message); logout.disabled = false; } });
       wrap.append(avatar, label, profile, friends, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
