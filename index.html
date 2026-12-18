@@ -39,7 +39,7 @@
     </div>
   </header>
 
-  <nav class="main-tabs" aria-label="Seções do site"><button class="tab-btn active" data-tab="ranking">Ranking de Jogos</button><button class="tab-btn" data-tab="lists">Listas</button><button class="tab-btn" data-tab="friends">Amigos</button><button class="tab-btn" data-tab="about">Sobre Você</button><button class="theme-toggle" id="themeToggle">Personalizar cores</button><input id="themeColor" type="color" value="#e44747" aria-label="Escolher cor do site"></nav>
+  <nav class="main-tabs" aria-label="Seções do site"><button class="tab-btn active" data-tab="ranking">Ranking de Jogos</button><button class="tab-btn" data-tab="lists">Listas</button><button class="tab-btn" data-tab="about">Sobre Você</button><button class="theme-toggle" id="themeToggle">Personalizar cores</button><input id="themeColor" type="color" value="#e44747" aria-label="Escolher cor do site"></nav>
   <main class="container">
     <section id="rankingPage" class="tab-page active">
     <section class="intro">
@@ -100,17 +100,9 @@
       <label>Nome de usuário<input id="profileUsername" type="text" readonly></label>
       <label>Nome de exibição<input id="profileDisplayName" type="text" maxlength="40" required placeholder="Como quer aparecer para os amigos?"></label>
       <label>Foto de perfil<input id="profileAvatarFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-      <div class="image-crop-tools" id="avatarCropTools" hidden>
-        <p class="crop-instruction">Ajuste sua foto: arraste para posicionar e use o zoom.</p>
-        <div class="crop-stage avatar-crop-stage" id="avatarCropStage"><img id="avatarCropImage" alt="Ajuste da foto de perfil" draggable="false"></div>
-        <label class="crop-zoom-label">Zoom <input id="avatarZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
-      </div>
+      
       <label>Banner do perfil<input id="profileBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
-      <div class="image-crop-tools" id="bannerCropTools" hidden>
-        <p class="crop-instruction">Ajuste o banner: arraste para escolher a parte que ficará visível e use o zoom.</p>
-        <div class="crop-stage banner-crop-stage" id="bannerCropStage"><img id="bannerCropImage" alt="Ajuste do banner" draggable="false"></div>
-        <label class="crop-zoom-label">Zoom <input id="bannerZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
-      </div>
+      
       <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
       <label class="share-setting"><input id="profileShareContent" type="checkbox"> Compartilhar meu ranking, listas e respostas com meus amigos</label>
       <p class="profile-note">Se desmarcado, seu conteúdo continua privado. Amigos nunca poderão editar seus dados.</p>
