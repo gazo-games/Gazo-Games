@@ -245,29 +245,6 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   };
   $auth('profileAvatarFile').addEventListener('change', e => previewSelectedFile(e.target, 'avatar'));
   $auth('profileBannerFile').addEventListener('change', e => previewSelectedFile(e.target, 'banner'));
-  Object.values(cropEditors).forEach(editor => {
-    editor.zoom.addEventListener('input', () => setCropZoom(editor));
-    editor.stage.addEventListener('pointerdown', e => { editor.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY }; editor.stage.setPointerCapture(e.pointerId); });
-    editor.stage.addEventListener('pointermove', e => { if (!editor.pointer || editor.pointer.id !== e.pointerId) return; editor.x += e.clientX - editor.pointer.x; editor.y += e.clientY - editor.pointer.y; editor.pointer.x = e.clientX; editor.pointer.y = e.clientY; clampCrop(editor); paintCrop(editor); });
-    const stopDrag = () => { editor.pointer = null; };
-    editor.stage.addEventListener('pointerup', stopDrag); editor.stage.addEventListener('pointercancel', stopDrag);
-  });
-  const makeCroppedFile = async kind => {
-    const editor = cropEditors[kind]; if (!editor.file) return null;
-    const source = new Image(); source.src = editor.url;
-    await new Promise((resolve, reject) => { if (source.complete && source.naturalWidth) resolve(); else { source.onload = resolve; source.onerror = () => reject(new Error('Não foi possível abrir uma das imagens.')); } });
-    const [width, height] = editor.output, rect = editor.stage.getBoundingClientRect();
-    const cover = Math.max(rect.width / source.naturalWidth, rect.height / source.naturalHeight) * editor.scale;
-    const drawW = source.naturalWidth * cover, drawH = source.naturalHeight * cover;
-    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    const x = (width - drawW) / 2 + (editor.x / rect.width) * width;
-    const y = (height - drawH) / 2 + (editor.y / rect.height) * height;
-    ctx.drawImage(source, x, y, drawW, drawH);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .92));
-    if (!blob) throw new Error('Não foi possível preparar a imagem.');
-    return new File([blob], `${kind}-gazo.jpg`, { type: 'image/jpeg' });
-  };
   const uploadProfileImage = async (userId, file, kind) => {
     if (!file) return null;
     if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) throw new Error('Cada imagem deve ter até 5 MB.');
