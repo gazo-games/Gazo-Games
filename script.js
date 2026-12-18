@@ -174,7 +174,7 @@ const legacyLoad=load;
 load=function(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];customLists=Array.isArray(d.customLists)?d.customLists:[];aboutAnswers=d.aboutAnswers&&typeof d.aboutAnswers==='object'?d.aboutAnswers:{};if(d.title)$('#rankingTitle').textContent=d.title;const theme=d.theme||localStorage.getItem((window.gazoThemeKey || 'gazoTheme'))||'#e44747';applyTheme(theme)}catch(e){games=[];customLists=[];aboutAnswers={}}render();renderLists();renderAbout()};
 function applyTheme(color){document.documentElement.style.setProperty('--red',color);const picker=$('#themeColor');if(picker)picker.value=color;localStorage.setItem((window.gazoThemeKey || 'gazoTheme'),color)}
 $('#themeColor').addEventListener('input',e=>applyTheme(e.target.value));$('#themeToggle').onclick=()=>$('#themeColor').click();
-document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(x=>x.classList.toggle('active',x===btn));document.querySelectorAll('.tab-page').forEach(x=>x.classList.toggle('active',x.id===({ranking:'rankingPage',lists:'listsPage',friends:'friendsPage',about:'aboutPage'}[btn.dataset.tab])))}));
+document.querySelectorAll('[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(x=>x.classList.toggle('active',x.dataset.tab===btn.dataset.tab));document.querySelectorAll('.tab-page').forEach(x=>x.classList.toggle('active',x.id===({ranking:'rankingPage',lists:'listsPage',friends:'friendsPage',about:'aboutPage'}[btn.dataset.tab])))}));
 function renderLists(){const host=$('#customLists');host.innerHTML='';$('#listsEmpty').classList.toggle('show',customLists.length===0);customLists.forEach(list=>{const card=document.createElement('article');card.className='custom-list-card';card.innerHTML=`<div class="custom-list-head"><h2>${esc(list.title)}</h2><div><button class="icon-btn" data-list-edit="${list.id}">Editar</button> <button class="icon-btn" data-list-delete="${list.id}">Excluir</button></div></div>`; (list.sections||[]).forEach(sec=>{const section=document.createElement('section');section.className='list-section';section.innerHTML=`<h3>${esc(sec.title)}</h3><div class="list-items"></div>`;const items=section.querySelector('.list-items');(sec.items||[]).forEach(item=>{const row=document.createElement('div');row.className='list-item';row.innerHTML=`${item.cover?`<img src="${esc(item.cover)}" data-fallback="${esc(item.coverFallback||'')}" alt="">`:'<div class="list-item-placeholder">＋</div>'}<strong>${esc(item.name)}</strong>${tierBadge(item.rank||'')}${item.tag?`<span class="custom-tag">${esc(item.tag)}</span>`:''}`;const coverImg=row.querySelector('img[data-fallback]');if(coverImg)coverImg.addEventListener('error',()=>{if(coverImg.dataset.fallback&&coverImg.src!==coverImg.dataset.fallback){coverImg.src=coverImg.dataset.fallback}else coverImg.remove()});items.appendChild(row)});card.appendChild(section)});host.appendChild(card)})}
 function openListEditor(id=null){editingListId=id;const list=customLists.find(x=>x.id===id);$('#listTitleInput').value=list?.title||'';$('#listDialogTitle').textContent=list?'Editar lista':'Criar lista';const host=$('#listSectionsEditor');host.innerHTML='';(list?.sections||[{title:'',items:[]}]).forEach(sec=>addSectionEditor(sec));$('#listDialog').showModal()}
 function addSectionEditor(section={title:'',items:[]}){const host=$('#listSectionsEditor'),wrap=document.createElement('div');wrap.className='section-editor';wrap.innerHTML=`<div class="section-editor-head"><input class="section-title-input" placeholder="Nome da seção (opcional)" maxlength="80" value="${esc(section.title||'')}"><button type="button" class="icon-btn remove-section">Remover seção</button></div><div class="section-items"></div><button type="button" class="btn btn-ghost add-list-item">＋ Adicionar item</button>`;const items=wrap.querySelector('.section-items');(section.items||[]).forEach(item=>addListItem(items,item));wrap.querySelector('.add-list-item').onclick=()=>addListItem(items);wrap.querySelector('.remove-section').onclick=()=>wrap.remove();host.appendChild(wrap)}
@@ -233,36 +233,15 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     if (url) { img.src = url; img.hidden = false; fallback.hidden = true; }
     else { img.removeAttribute('src'); img.hidden = true; fallback.hidden = false; }
   };
-  const cropEditors = {
-    avatar: { stage: $auth('avatarCropStage'), image: $auth('avatarCropImage'), tools: $auth('avatarCropTools'), zoom: $auth('avatarZoom'), file: null, url: '', scale: 1, x: 0, y: 0, pointer: null, output: [512, 512] },
-    banner: { stage: $auth('bannerCropStage'), image: $auth('bannerCropImage'), tools: $auth('bannerCropTools'), zoom: $auth('bannerZoom'), file: null, url: '', scale: 1, x: 0, y: 0, pointer: null, output: [1500, 500] }
-  };
-  const paintCrop = editor => { const r=editor.stage.getBoundingClientRect(),img=editor.image;if(img.naturalWidth&&r.width&&r.height){const base=Math.max(r.width/img.naturalWidth,r.height/img.naturalHeight);img.style.width=`${img.naturalWidth*base}px`;img.style.height=`${img.naturalHeight*base}px`;img.style.objectFit='fill';}img.style.transform = `translate(calc(-50% + ${editor.x}px), calc(-50% + ${editor.y}px)) scale(${editor.scale})`; };
-  const clampCrop = editor => {
-    const r = editor.stage.getBoundingClientRect(), img = editor.image;
-    if (!img.naturalWidth || !r.width || !r.height) return;
-    const cover = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight) * editor.scale;
-    const maxX = Math.max(0, (img.naturalWidth * cover - r.width) / 2);
-    const maxY = Math.max(0, (img.naturalHeight * cover - r.height) / 2);
-    editor.x = Math.max(-maxX, Math.min(maxX, editor.x)); editor.y = Math.max(-maxY, Math.min(maxY, editor.y));
-  };
-  const setCropZoom = editor => { editor.scale = Number(editor.zoom.value) || 1; clampCrop(editor); paintCrop(editor); };
-  const setupCrop = (kind, file) => {
-    const editor = cropEditors[kind];
-    if (editor.url) URL.revokeObjectURL(editor.url);
-    editor.file = file; editor.url = URL.createObjectURL(file); editor.scale = 1; editor.x = 0; editor.y = 0;
-    editor.zoom.value = '1'; editor.image.src = editor.url; editor.tools.hidden = false; paintCrop(editor);
-    const preview = kind === 'avatar' ? updateAvatarPreview : updateBannerPreview;
-    preview(editor.url);
-    editor.image.onload = () => { editor.scale = 1; editor.zoom.value = '1'; paintCrop(editor); };
-  };
   const previewSelectedFile = (input, kind) => {
     const file = input.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
       input.value = ''; profileMessage('Escolha uma imagem de até 5 MB.', true); return;
     }
-    setupCrop(kind, file); profileMessage('Agora ajuste o enquadramento e salve o perfil.');
+    const url = URL.createObjectURL(file);
+    if (kind === 'avatar') updateAvatarPreview(url); else updateBannerPreview(url);
+    profileMessage('Imagem selecionada. Salve o perfil para aplicar.');
   };
   $auth('profileAvatarFile').addEventListener('change', e => previewSelectedFile(e.target, 'avatar'));
   $auth('profileBannerFile').addEventListener('change', e => previewSelectedFile(e.target, 'banner'));
@@ -303,7 +282,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     profileMessage('Carregando perfil...');
     $auth('profileUsername').value = ''; $auth('profileDisplayName').value = ''; $auth('profileBio').value = '';
     $auth('profileAvatarFile').value = ''; $auth('profileBannerFile').value = '';
-    Object.values(cropEditors).forEach(editor => { editor.file = null; editor.tools.hidden = true; editor.scale = 1; editor.x = 0; editor.y = 0; editor.zoom.value = '1'; if (editor.url) URL.revokeObjectURL(editor.url); editor.url = ''; });
+
     savedAvatarUrl = ''; savedBannerUrl = ''; updateAvatarPreview(''); updateBannerPreview('');
     profileDialog.showModal();
     const { data: { user } } = await authClient.auth.getUser();
@@ -323,12 +302,12 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     const bio = $auth('profileBio').value.trim();
     let avatarFile = null, bannerFile = null;
     if (!display_name || display_name.length > 40) { profileMessage('Informe um nome de exibição com até 40 caracteres.', true); return; }
+    avatarFile = $auth('profileAvatarFile').files?.[0] || null; bannerFile = $auth('profileBannerFile').files?.[0] || null;
     for (const file of [avatarFile, bannerFile]) if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) { profileMessage('Escolha imagens de até 5 MB.', true); return; }
     saveButton.disabled = true; profileMessage('Salvando imagens e perfil...');
     try {
       const { data: { user } } = await authClient.auth.getUser();
       if (!user) throw new Error('Sua sessão expirou. Entre novamente.');
-      avatarFile = await makeCroppedFile('avatar'); bannerFile = await makeCroppedFile('banner');
       const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
       const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
       const share_content = $auth('profileShareContent').checked;
@@ -362,9 +341,10 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       const label = document.createElement('span'); label.className = 'account-label';
       label.textContent = user.user_metadata?.username || user.email || 'Minha conta';
       const profile = document.createElement('button'); profile.className = 'btn btn-ghost'; profile.type = 'button'; profile.textContent = 'Meu perfil'; profile.addEventListener('click', openProfile);
+      const friends = document.createElement('button'); friends.className = 'btn btn-ghost account-friends-btn'; friends.type = 'button'; friends.textContent = 'Amigos'; friends.addEventListener('click', () => document.querySelector('[data-tab=\"friends\"]')?.click());
       const logout = document.createElement('button'); logout.className = 'btn btn-ghost'; logout.type = 'button'; logout.textContent = 'Sair';
       logout.addEventListener('click', async () => { logout.disabled = true; const { error } = await authClient.auth.signOut(); if (error) { showToast(error.message); logout.disabled = false; } });
-      wrap.append(avatar, label, profile, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
+      wrap.append(avatar, label, profile, friends, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
     } else if ($auth('accountMenu')) { $auth('accountMenu').querySelector('.account-label').textContent = user.user_metadata?.username || user.email || 'Minha conta'; refreshAccountIdentity(user); }
   };
   const showAuth = () => { document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
