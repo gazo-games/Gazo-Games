@@ -14,7 +14,7 @@
     $('friendProfileBio').textContent='';
     $('friendProfileContent').innerHTML='<p>Carregando conteúdo...</p>';
     $('friendProfileBannerImage').hidden=true;
-    $('friendProfileAvatar').textContent='…';
+    $('friendProfileAvatar').outerHTML='<div id="friendProfileAvatar" class="friend-profile-avatar">…</div>';
     dialog.showModal();
     try {
       const {data:{user}}=await client.auth.getUser();
@@ -26,7 +26,7 @@
       $('friendProfileBio').textContent=profile.bio||'';
       const avatar=$('friendProfileAvatar');
       if(profile.avatar_url){avatar.outerHTML='<img id="friendProfileAvatar" class="friend-profile-avatar" src="'+safe(profile.avatar_url)+'" alt="">';}
-      else avatar.textContent=(profile.display_name||profile.username||'?').slice(0,1).toUpperCase();
+      else avatar.outerHTML='<div id="friendProfileAvatar" class="friend-profile-avatar">'+safe((profile.display_name||profile.username||'?').slice(0,1).toUpperCase())+'</div>';
       if(profile.banner_url){$('friendProfileBannerImage').src=profile.banner_url;$('friendProfileBannerImage').hidden=false;}
       const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',id);
       if(error) throw error;
