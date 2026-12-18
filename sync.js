@@ -75,10 +75,9 @@
     const localRevision = Number(localStorage.getItem(revisionKey(user.id)) || 0);
     const remoteLists = data.find(row => row.content_type === 'lists')?.payload?.customLists;
     const remoteAbout = data.find(row => row.content_type === 'about')?.payload?.aboutAnswers;
-    const hasLegacyLocalData = !localRevision && (
-      (Array.isArray(local.customLists) && local.customLists.length > 0 && (!Array.isArray(remoteLists) || remoteLists.length === 0)) ||
-      (local.aboutAnswers && Object.keys(local.aboutAnswers).length > 0 && (!remoteAbout || Object.keys(remoteAbout).length === 0))
-    );
+    const hasLocalListsMissingInCloud = Array.isArray(local.customLists) && local.customLists.length > 0 && (!Array.isArray(remoteLists) || remoteLists.length === 0);
+    const hasLocalAboutMissingInCloud = local.aboutAnswers && Object.keys(local.aboutAnswers).length > 0 && (!remoteAbout || Object.keys(remoteAbout).length === 0);
+    const hasLegacyLocalData = hasLocalListsMissingInCloud || hasLocalAboutMissingInCloud;
     // Preserva alterações locais ainda não sincronizadas, inclusive dados antigos
     // de aparelhos que ainda não tinham marcador de revisão.
     if ((localRevision > remoteRevision) || hasLegacyLocalData) {
@@ -127,6 +126,16 @@
       if (user) { lastUserId = user.id; await pushCloud(user.id); }
     }, 900);
   };
+
+  // O evento explícito garante o envio depois que o salvamento local termina.
+  let explicitSaveTimer = null;
+  window.addEventListener('gazo:local-save', () => {
+    clearTimeout(explicitSaveTimer);
+    explicitSaveTimer = setTimeout(async () => {
+      const { data: { user } } = await client.auth.getUser();
+      if (user) { lastUserId = user.id; await pushCloud(user.id); }
+    }, 500);
+  });
 
   window.addEventListener('gazo:sharing-changed', async () => {
     const { data: { user } } = await client.auth.getUser();
