@@ -112,10 +112,19 @@
         <label class="crop-zoom-label">Zoom <input id="bannerZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
       </div>
       <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
+      <label class="share-setting"><input id="profileShareContent" type="checkbox"> Compartilhar meu ranking, listas e respostas com meus amigos</label>
+      <p class="profile-note">Se desmarcado, seu conteúdo continua privado. Amigos nunca poderão editar seus dados.</p>
       <p class="profile-note">Escolha as imagens diretamente do seu computador ou celular. Até 5 MB por imagem.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelProfileDialog">Cancelar</button><button type="submit" class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button></div>
       <p id="profileMessage" class="profile-message" role="status" aria-live="polite"></p>
     </form>
+  </dialog>
+  <dialog id="friendProfileDialog" class="friend-profile-dialog" aria-labelledby="friendProfileName">
+    <div class="friend-profile-view">
+      <div class="friend-profile-banner" id="friendProfileBanner"><img id="friendProfileBannerImage" alt="" hidden></div>
+      <div class="friend-profile-head"><div id="friendProfileAvatar" class="friend-profile-avatar"></div><div><h2 id="friendProfileName">Perfil</h2><p id="friendProfileUsername"></p><p id="friendProfileBio"></p></div><button type="button" class="close-btn" id="closeFriendProfile" aria-label="Fechar">×</button></div>
+      <div id="friendProfileContent" class="friend-profile-content"><p>Carregando conteúdo...</p></div>
+    </div>
   </dialog>
   <dialog id="listDialog"><form id="listForm"><div class="dialog-head"><div><p class="eyebrow">LISTA PERSONALIZADA</p><h2 id="listDialogTitle">Editar lista</h2></div><button type="button" class="close-btn" id="closeListDialog">×</button></div><label>Nome da lista<input id="listTitleInput" maxlength="80" required></label><div class="sub-head"><div><h3>Seções e itens</h3><p>Crie seções com qualquer nome ou itens soltos.</p></div><button type="button" class="btn btn-small btn-ghost" id="addSectionBtn">＋ Seção</button></div><div id="listSectionsEditor"></div><div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelListDialog">Cancelar</button><button type="submit" class="btn btn-primary">Salvar lista</button></div></form></dialog>
   <dialog id="gameDialog">
@@ -155,5 +164,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
   <script src="sync.js"></script>
+  <script src="social-profiles.js"></script>
 </body>
 </html>
