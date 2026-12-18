@@ -37,8 +37,8 @@
       { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {} }, visibility }
     ];
     const serialized = JSON.stringify(rows);
-    if (serialized.length > 1200000) {
-      toast('Sincronização pausada: suas imagens deixam os dados grandes demais. Faça um backup e avise o suporte.');
+    if (serialized.length > 8000000) {
+      toast('Sincronização pausada: o conteúdo passou de 8 MB. Reduza algumas imagens para compartilhar.');
       return;
     }
     const { error } = await client.from('user_content').upsert(rows, { onConflict: 'user_id,content_type' });
