@@ -26,8 +26,8 @@
   }
   function gameCard(g,i) {
     const subs=(g.subs||[]).filter(s=>s.name||s.cover);
-    const thumbs=subs.slice(0,5).map(s=>s.cover ? cover(s.cover,s.coverFallback,'sub-thumb','Capa de '+(s.name||'candidato')) : '<span class="sub-no-cover">'+safe((s.name||'J').slice(0,1).toUpperCase())+'</span>').join('');
-    return '<article class="game-card friend-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo'))+'</div><aside class="sub-stack">'+(subs.length?'<span class="sub-side-label">CANDIDATOS</span>'+thumbs+(subs.length>5?'<span class="sub-count">+'+(subs.length-5)+'</span>':''):'<span class="sub-side-label">GAZO</span>')+'</aside></div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+(subs.length?'<div class="sub-label">CANDIDATOS</div><div class="sub-names">'+subs.map(s=>'<span class="candidate-name">'+safe(s.name||'Jogo sem nome')+tier(s.rank)+'</span>').join('')+'</div>':'')+'</article>';
+    const candidates=subs.length ? '<section class="friend-candidates"><div class="friend-candidates-heading"><span>CANDIDATOS AO TOP 1</span><b>'+subs.length+'</b></div><div class="friend-candidate-grid">'+subs.map(s=>'<article class="friend-candidate-card">'+(s.cover?cover(s.cover,s.coverFallback,'friend-candidate-cover','Capa de '+(s.name||'candidato')):'<div class="friend-candidate-placeholder">'+safe((s.name||'J').slice(0,1).toUpperCase())+'</div>')+'<div class="friend-candidate-info"><strong>'+safe(s.name||'Jogo sem nome')+'</strong>'+tier(s.rank)+'</div></article>').join('')+'</div></section>' : '';
+    return '<article class="game-card friend-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo'))+'</div></div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+candidates+'</article>';
   }
   function renderOverview(ranking,lists,about) {
     const games=getGames(ranking), candidates=allCandidates(games), answers=getAnswers(about);
@@ -48,7 +48,7 @@
   function renderAbout(payload) {
     const answers=getAnswers(payload);
     const cards=questions.map((q,i)=>({q,v:answers[i]||{}})).filter(x=>String(x.v.answer||'').trim()||x.v.image).map(x=>'<article class="about-card"><h3>'+safe(x.q)+'</h3><p class="friend-about-answer">'+safe(x.v.answer||'')+'</p>'+(x.v.image?'<img class="about-image" src="'+safe(x.v.image)+'" alt="Imagem de '+safe(x.q)+'">':'')+'</article>').join('');
-    return '<section class="friend-view-page" data-friend-page="about"><div class="profile-section-heading"><div><p class="eyebrow">IDENTIDADE GAMER</p><h1>Sobre</h1><p>Um pouco mais sobre os gostos deste jogador.</p></div></div><div class="about-grid">'+(cards||empty('Este jogador ainda não respondeu às perguntas do perfil.'))+'</div></section>';
+    return '<section class="friend-view-page" data-friend-page="about"><div class="profile-section-heading"><div><p class="eyebrow">IDENTIDADE GAMER</p><h1>Sobre Você</h1><p>Um pouco mais sobre os gostos deste jogador.</p></div></div><div class="about-grid">'+(cards||empty('Este jogador ainda não respondeu às perguntas do perfil.'))+'</div></section>';
   }
   function setTab(tab,host) {
     host.querySelectorAll('[data-friend-tab]').forEach(b=>b.classList.toggle('active',b.dataset.friendTab===tab));
@@ -78,7 +78,7 @@
       if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não compartilhou o conteúdo com amigos.');return;}
       const ranking=content.ranking||{},lists=content.lists||{},about=content.about||{};
       const host=$('friendProfileContent');
-      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
+      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
       bindImageFallbacks(host);
       setTab('overview',host);
