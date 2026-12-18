@@ -77,7 +77,7 @@
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
       bindImageFallbacks(host);
       setTab('ranking',host);
-      dialog.style.setProperty('--red', '#e44747');
+      dialog.style.setProperty('--red', content.ranking?.theme || '#e44747');
     } catch(error) {
       $('friendProfileContent').innerHTML=empty(error.message||'Não foi possível carregar este perfil.');
     }
