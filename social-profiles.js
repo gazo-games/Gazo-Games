@@ -81,14 +81,16 @@
       if(profile.avatar_url) oldAvatar.outerHTML='<img id="friendProfileAvatar" class="friend-profile-avatar" src="'+safe(profile.avatar_url)+'" alt="">';
       else oldAvatar.textContent=(profile.display_name||profile.username||'?').slice(0,1).toUpperCase();
       if(profile.banner_url){$('friendProfileBannerImage').src=profile.banner_url;$('friendProfileBannerImage').hidden=false;}
-      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',profile.id).eq('content_type','ranking').eq('visibility','public');
+      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',profile.id).in('content_type',['ranking','lists','about']).eq('visibility','public');
       if(error) throw error;
       const content=Object.fromEntries((rows||[]).map(r=>[r.content_type,r.payload||{}]));
-      if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não compartilhou o conteúdo com amigos.');return;}
+      if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não publicou conteúdo.');return;}
       const ranking=content.ranking||{},lists=content.lists||{},about=content.about||{};
       const host=$('friendProfileContent');
-      host.innerHTML=publicMode ? renderRanking(ranking).replace('friend-view-page"','friend-view-page active"') : '<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
-      if(!publicMode) { host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host))); setTab('overview',host); }
+      const firstTab=publicMode?'games':'overview';
+      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil">'+(publicMode?'':'<button type="button" class="tab-btn" data-friend-tab="overview">Visão geral</button>')+'<button type="button" class="tab-btn" data-friend-tab="games">Ranking de Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+(publicMode?'':renderOverview(ranking,lists,about))+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
+      host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
+      setTab(firstTab,host);
       bindImageFallbacks(host);
       dialog.style.setProperty('--red',ranking.theme||'#e44747');
     } catch(error) {
