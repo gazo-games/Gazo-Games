@@ -81,10 +81,9 @@
       if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não compartilhou o conteúdo com amigos.');return;}
       const ranking=content.ranking||{},lists=content.lists||{},about=content.about||{};
       const host=$('friendProfileContent');
-      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
-      host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
+      host.innerHTML=publicMode ? renderRanking(ranking).replace('friend-view-page"','friend-view-page active"') : '<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
+      if(!publicMode) { host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host))); setTab('overview',host); }
       bindImageFallbacks(host);
-      setTab(publicMode ? 'games' : 'overview',host);
       dialog.style.setProperty('--red',ranking.theme||'#e44747');
     } catch(error) {
       $('friendProfileContent').innerHTML=empty(error.message||'Não foi possível carregar este perfil.');
