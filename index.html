@@ -104,10 +104,8 @@
       <label>Banner do perfil<input id="profileBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       
       <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
-      <label class="share-setting"><input id="profileShareContent" type="checkbox"> Compartilhar meu ranking, listas e respostas com meus amigos</label>
-      <label class="share-setting"><input id="profilePublicProfile" type="checkbox"> Permitir que qualquer pessoa veja meu perfil pelo link, sem cadastro</label>
-      <button type="button" class="btn btn-ghost" id="copyPublicProfileLink" disabled>Copiar link público do perfil</button>
-      <p class="profile-note">O link público só funciona quando esta opção e o compartilhamento de conteúdo estiverem ativados. Quem acessar poderá visualizar, mas nunca editar seu perfil.</p>
+      <button type="button" class="btn btn-ghost" id="copyPublicProfileLink">Copiar link da página de jogos</button>
+      <p class="profile-note">Sua página de jogos é pública automaticamente. Qualquer pessoa pode visualizar pelo link, mesmo sem conta no GAZO GAMES. Só você pode editar seus dados.</p>
       <p class="profile-note">Escolha as imagens diretamente do seu computador ou celular. Até 5 MB por imagem.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelProfileDialog">Cancelar</button><button type="submit" class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button></div>
       <p id="profileMessage" class="profile-message" role="status" aria-live="polite"></p>
