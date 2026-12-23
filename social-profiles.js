@@ -75,7 +75,7 @@
       if(profile.avatar_url) oldAvatar.outerHTML='<img id="friendProfileAvatar" class="friend-profile-avatar" src="'+safe(profile.avatar_url)+'" alt="">';
       else oldAvatar.textContent=(profile.display_name||profile.username||'?').slice(0,1).toUpperCase();
       if(profile.banner_url){$('friendProfileBannerImage').src=profile.banner_url;$('friendProfileBannerImage').hidden=false;}
-      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',id);
+      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',profile.id).eq('content_type','ranking').eq('visibility','public');
       if(error) throw error;
       const content=Object.fromEntries((rows||[]).map(r=>[r.content_type,r.payload||{}]));
       if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não compartilhou o conteúdo com amigos.');return;}
