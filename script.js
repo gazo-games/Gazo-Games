@@ -281,10 +281,10 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     profileDialog.showModal();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
-    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio').eq('id', user.id).single();
+    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
     $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
-    $auth('profileBio').value = data.bio || ''; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
 
@@ -313,7 +313,8 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       if (!user) throw new Error('Sua sessão expirou. Entre novamente.');
       const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
       const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
-      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, public_profile: true, updated_at: new Date().toISOString() }).eq('id', user.id);
+      const share_content = $auth('profileShareContent').checked;
+      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, public_profile: true, updated_at: new Date().toISOString() }).eq('id', user.id);
       if (error) throw error;
       savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
       const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
