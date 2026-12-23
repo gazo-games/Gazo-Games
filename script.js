@@ -240,7 +240,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   const profileDialog = $auth('profileDialog');
   const profileMessage = (message, error = false) => { const el = $auth('profileMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error); };
   const mediaBucket = 'profile-media';
-  let savedAvatarUrl = '', savedBannerUrl = '', savedPublicProfile = false;
+  let savedAvatarUrl = '', savedBannerUrl = '';
   const updateAvatarPreview = (url) => {
     const img = $auth('profileAvatarPreview'), fallback = $auth('profileAvatarFallback');
     if (url) { img.src = url; img.hidden = false; fallback.hidden = true; }
