@@ -37,7 +37,13 @@
   }
   function renderRanking(payload) {
     const games=getGames(payload);
-    return '<section class="friend-view-page" data-friend-page="games"><div class="profile-section-heading"><div><p class="eyebrow">COLEÇÃO PESSOAL</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Os jogos favoritos, organizados na ordem deste jogador.</p></div><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span></div>'+(games.length?'<section class="games-grid">'+games.map(gameCard).join('')+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
+    const cards=games.map((g,i)=>{
+      const subs=(g.subs||[]).filter(s=>s.name||s.cover);
+      const visuals=subs.slice(0,4).map(s=>s.cover?'<img class="sub-thumb" src="'+safe(s.cover)+'" data-fallback="'+safe(s.coverFallback||'')+'" title="'+safe(s.name||'Candidato')+'" alt="Capa de '+safe(s.name||'Candidato')+'">':'<div class="sub-no-cover" title="'+safe(s.name||'Candidato')+'">'+safe((s.name||'Candidato').slice(0,2).toUpperCase())+'</div>').join('');
+      const names=subs.map(s=>'<span class="candidate-name">'+safe(s.name||'Jogo sem nome')+tier(s.rank)+'</span>').join('');
+      return '<article class="game-card public-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+(g.cover?cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo')):'<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>')+'</div>'+(subs.length?'<aside class="sub-stack"><span class="sub-side-label">CANDIDATOS</span>'+visuals+(subs.length>4?'<span class="sub-count">+'+(subs.length-4)+'</span>':'')+'</aside>':'<aside class="sub-stack sub-stack-empty"></aside>')+'</div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+(subs.length?'<div class="sub-label">CANDIDATOS</div><div class="sub-names">'+names+'</div>':'')+'</article>';
+    }).join('');
+    return '<section class="friend-view-page public-games-page active" data-friend-page="games"><div class="public-games-heading"><div><p class="eyebrow">RANKING DE JOGOS</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Jogos organizados na ordem deste jogador.</p></div><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span></div>'+(games.length?'<section class="games-grid">'+cards+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
   }
   function renderLists(payload) {
     const lists=getLists(payload);
