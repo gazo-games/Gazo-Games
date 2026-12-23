@@ -239,7 +239,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   const profileDialog = $auth('profileDialog');
   const profileMessage = (message, error = false) => { const el = $auth('profileMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error); };
   const mediaBucket = 'profile-media';
-  let savedAvatarUrl = '', savedBannerUrl = '';
+  let savedAvatarUrl = '', savedBannerUrl = '', savedPublicProfile = false;
   const updateAvatarPreview = (url) => {
     const img = $auth('profileAvatarPreview'), fallback = $auth('profileAvatarFallback');
     if (url) { img.src = url; img.hidden = false; fallback.hidden = true; }
@@ -284,11 +284,11 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content, public_profile').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
     $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
-    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; $auth('profilePublicProfile').checked = !!data.public_profile; $auth('copyPublicProfileLink').disabled = !data.public_profile; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; $auth('profilePublicProfile').checked = !!data.public_profile; savedPublicProfile = !!data.public_profile; $auth('copyPublicProfileLink').disabled = !savedPublicProfile; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
 
-  $auth('profilePublicProfile').addEventListener('change', e => { $auth('copyPublicProfileLink').disabled = !e.target.checked; });
+  $auth('profilePublicProfile').addEventListener('change', e => { $auth('copyPublicProfileLink').disabled = !e.target.checked || !savedPublicProfile; });
   $auth('copyPublicProfileLink').addEventListener('click', async () => {
     if (!$auth('profilePublicProfile').checked) { profileMessage('Ative e salve o perfil público primeiro.', true); return; }
     const username = $auth('profileUsername').value.trim();
@@ -319,7 +319,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       const public_profile = $auth('profilePublicProfile').checked;
       const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, public_profile, updated_at: new Date().toISOString() }).eq('id', user.id);
       if (error) throw error;
-      savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
+      savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || ''; savedPublicProfile = public_profile; $auth('copyPublicProfileLink').disabled = !public_profile;
       const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
       const accountAvatar = $auth('accountMenu')?.querySelector('.account-avatar'); if (accountAvatar) { if (avatar_url) { accountAvatar.src = avatar_url; accountAvatar.hidden = false; } else { accountAvatar.removeAttribute('src'); accountAvatar.hidden = true; } }
       updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl);
