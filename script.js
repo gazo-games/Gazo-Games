@@ -287,7 +287,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
     const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
-    $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
+    $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || ''; const publicPageAddress = $auth('publicPageAddress'); if (publicPageAddress && data.username) { const publicUrl = window.location.origin + window.location.pathname + '?perfil=' + encodeURIComponent(data.username); publicPageAddress.href = publicUrl; publicPageAddress.textContent = publicUrl; }
     $auth('profileBio').value = data.bio || ''; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
