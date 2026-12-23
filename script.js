@@ -403,17 +403,27 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       setMessage(message, true);
     } finally { submit.disabled = false; }
   });
+  const refreshPublicPageLink = async user => {
+    const link = $auth('publicPageAddress');
+    if (!link || !user) return;
+    const { data } = await authClient.from('profiles').select('username').eq('id', user.id).single();
+    if (data?.username) {
+      const publicUrl = window.location.origin + window.location.pathname + '?perfil=' + encodeURIComponent(data.username);
+      link.href = publicUrl;
+      link.textContent = publicUrl;
+    }
+  };
   authClient.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       showAuth(); setMode('newpassword');
     }
     if (event === 'SIGNED_OUT') showAuth();
-    if (event === 'SIGNED_IN' && session?.user) { if (publicProfileName) showAuth(); else showApp(session.user); }
+    if (event === 'SIGNED_IN' && session?.user) { refreshPublicPageLink(session.user).catch(() => {}); if (publicProfileName) showAuth(); else showApp(session.user); }
   });
   authClient.auth.getSession().then(({ data, error }) => {
     if (publicProfileName) { showAuth(); return; }
     if (error) { showAuth(); setMessage('Não foi possível verificar sua sessão. Entre novamente.', true); }
-    else if (data.session?.user) showApp(data.session.user); else showAuth();
+    else if (data.session?.user) { refreshPublicPageLink(data.session.user).catch(() => {}); showApp(data.session.user); } else showAuth();
   });
 })();
 
