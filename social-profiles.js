@@ -64,11 +64,11 @@
     try {
       const {data:{user}}=await client.auth.getUser();
       if(!user && !publicMode) throw new Error('Entre novamente para ver perfis.');
-      let profileQuery=client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio,public_profile');
+      let profileQuery=client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio');
       profileQuery=profileQuery.eq(publicMode?'username':'id',id);
       const {data:profile,error:profileError}=await profileQuery.single();
-      if(publicMode && !profile?.public_profile) throw new Error('Este perfil não está disponível publicamente. Peça ao dono para ativar o acesso por link.');
       if(profileError) throw profileError;
+      if(!profile) throw new Error('Não encontramos essa página de jogos. Confira o nome de usuário no link.');
       $('friendProfileName').textContent=profile.display_name||profile.username||'Jogador';
       $('friendProfileUsername').textContent=profile.username?'@'+profile.username:'';
       $('friendProfileBio').textContent=profile.bio||'';
@@ -84,7 +84,7 @@
       host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
       bindImageFallbacks(host);
-      setTab('overview',host);
+      setTab(publicMode ? 'games' : 'overview',host);
       dialog.style.setProperty('--red',ranking.theme||'#e44747');
     } catch(error) {
       $('friendProfileContent').innerHTML=empty(error.message||'Não foi possível carregar este perfil.');
@@ -93,7 +93,8 @@
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-view-profile]');if(btn){e.preventDefault();openProfile(btn.dataset.viewProfile);}});
   $('closeFriendProfile').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('click',e=>{if(e.target===dialog && !window.gazoPublicProfileRoute)dialog.close();});
-  const publicUsername=new URLSearchParams(window.location.search).get('perfil');
+  const publicParams=new URLSearchParams(window.location.search);
+  const publicUsername=publicParams.get('jogos') || publicParams.get('perfil');
   if(publicUsername){
     document.body.classList.add('public-profile-mode');
     $('closeFriendProfile').hidden=true;
