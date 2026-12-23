@@ -25,13 +25,8 @@
   async function pushCloud(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
     const local = readLocal();
-    const { data: profile, error: profileError } = await client.from('profiles').select('share_content').eq('id', userId).maybeSingle();
-    if (profileError || !profile) {
-      console.error('GAZO profile sharing:', profileError);
-      toast('Não foi possível verificar sua permissão de compartilhamento.');
-      return;
-    }
-    const visibility = profile.share_content ? 'friends' : 'private';
+    // Rankings, listas e respostas são públicos por padrão, como páginas do Backloggd.
+    const visibility = 'public';
     const rows = [
       { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility },
       { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },
