@@ -216,6 +216,10 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   const publicParams = new URLSearchParams(window.location.search);
   const publicProfileName = publicParams.get('jogos') || publicParams.get('perfil');
   window.gazoPublicProfileRoute = publicProfileName;
+  if (publicProfileName) {
+    document.body.classList.add('public-profile-mode');
+    authScreen.hidden = true;
+  }
   const setMessage = (message, error = false) => {
     const el = $auth('authMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error);
   };
