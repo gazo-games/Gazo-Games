@@ -25,12 +25,14 @@
   async function pushCloud(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
     const local = readLocal();
-    // Rankings, listas e respostas são públicos por padrão, como páginas do Backloggd.
-    const visibility = 'public';
+    const { data: profile, error: profileError } = await client.from('profiles').select('share_content').eq('id', userId).maybeSingle();
+    if (profileError || !profile) { console.error('GAZO profile sharing:', profileError); toast('Não foi possível verificar o compartilhamento com amigos.'); return; }
+    // A página de jogos (ranking) é pública por padrão; listas e respostas continuam sob controle de amigos.
+    const visibilityFor = type => type === 'ranking' ? 'public' : (profile.share_content ? 'friends' : 'private');
     const rows = [
-      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility },
-      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },
-      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {}, aboutQuestions: Array.isArray(local.aboutQuestions) ? local.aboutQuestions : [] }, visibility }
+      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility: visibilityFor('ranking') },
+      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility: visibilityFor('lists') },
+      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {}, aboutQuestions: Array.isArray(local.aboutQuestions) ? local.aboutQuestions : [] }, visibility: visibilityFor('about') }
     ];
     // Salva cada área separadamente: uma imagem grande em "Sobre Você"
     // não pode impedir que Ranking e Listas sejam sincronizados.
