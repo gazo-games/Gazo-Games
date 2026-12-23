@@ -32,6 +32,18 @@
       return;
     }
     const visibility = profile.share_content ? 'friends' : 'private';
+    // Ao desligar o compartilhamento, torna privado tudo o que já está na nuvem,
+    // inclusive as áreas que abaixo não forem reenviadas.
+    if (visibility === 'private') {
+      const { error: privacyError } = await client.from('user_content')
+        .update({ visibility })
+        .eq('user_id', userId)
+        .neq('visibility', 'private');
+      if (privacyError) {
+        console.error('GAZO privacy:', privacyError);
+        toast('Não foi possível tornar seu conteúdo privado. Tente salvar o perfil novamente.');
+      }
+    }
     const rows = [
       { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility },
       { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },

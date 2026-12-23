@@ -82,7 +82,7 @@
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
       bindImageFallbacks(host);
       setTab('overview',host);
-      dialog.style.setProperty('--red',ranking.theme||'#e44747');
+      dialog.style.setProperty('--red',/^#[0-9a-f]{6}$/i.test(ranking.theme)?ranking.theme:'#e44747');
     } catch(error) {
       $('friendProfileContent').innerHTML=empty(error.message||'Não foi possível carregar este perfil.');
     }

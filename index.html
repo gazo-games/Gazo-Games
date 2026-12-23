@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://zueaxaktqkgdoujnhorn.supabase.co https://proxy.cors.dev https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
   <title>GAZO GAMES</title>
@@ -153,9 +154,9 @@
   </dialog>
   <input id="backupFile" type="file" accept="application/json,.json" hidden>
   <div id="toast" class="toast" role="status"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20261218-email-only"></script>
-  <script src="sync.js"></script>
-  <script src="social-profiles.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=" crossorigin="anonymous"></script>
+  <script src="script.js?v=20261223-seguranca"></script>
+  <script src="sync.js?v=20261223-seguranca"></script>
+  <script src="social-profiles.js?v=20261223-seguranca"></script>
 </body>
 </html>
