@@ -5,7 +5,23 @@ let games = [], editingId = null, draftSubs = [], mainImageData = null, mainImag
 function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
 function readImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
-function readOptimizedImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}if(file.size>8*1024*1024){reject(new Error('Escolha uma imagem de até 8 MB.'));return}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Não foi possível abrir a imagem.'));img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.82))};img.src=reader.result};reader.readAsDataURL(file)})}
+async function uploadGameCover(file, gameId, label='cover'){
+  if(!file)return null;
+  const client=window.gazoAuth;
+  if(!client)throw new Error('Não foi possível conectar ao armazenamento. Entre novamente na sua conta.');
+  const {data:{user},error:authError}=await client.auth.getUser();
+  if(authError||!user)throw new Error('Sua sessão expirou. Entre novamente antes de salvar a capa.');
+  const optimized=await readOptimizedImage(file);
+  const blob=await (await fetch(optimized)).blob();
+  const safeId=String(gameId||uid()).replace(/[^a-zA-Z0-9_-]/g,'');
+  const path=user.id+'/'+safeId+'/'+label+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+  const {data,error}=await client.storage.from('game-covers').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+  if(error||!data?.path)throw new Error('Não consegui enviar a capa para a nuvem: '+(error?.message||'erro no envio')+'. Tente novamente.');
+  const {data:publicData}=client.storage.from('game-covers').getPublicUrl(data.path);
+  if(!publicData?.publicUrl)throw new Error('A capa foi enviada, mas não consegui gerar o endereço dela.');
+  return publicData.publicUrl;
+}
+function readOptimizedImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}if(file.size>20*1024*1024){reject(new Error('Escolha uma imagem de até 20 MB.'));return}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Não foi possível abrir a imagem.'));img.onload=()=>{const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.84))};img.src=reader.result};reader.readAsDataURL(file)})}
 function save(){try{localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify({title:$('#rankingTitle').textContent.trim(),games}));showToast('Ranking salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Talvez as imagens sejam grandes demais.')}} 
 function load(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];if(d.title)$('#rankingTitle').textContent=d.title}catch(e){games=[]}render()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -39,7 +55,7 @@ function renderSubs(){const host=$('#subsEditor');host.innerHTML='';draftSubs.fo
 $('#addGameBtn').onclick=$('#emptyAddBtn').onclick=()=>openEditor();
 $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 $('#addSubBtn').onclick=()=>{draftSubs.push({name:'',cover:null,rank:''});renderSubs()};
-$('#gameCover').onchange=async e=>{try{mainImageData=await readImage(e.target.files[0]);mainImageFallback=null;$('#mainPreview').textContent=mainImageData?'Nova capa selecionada.':'Nenhuma capa selecionada'}catch(err){showToast(err.message)}};
+$('#gameCover').onchange=e=>{const file=e.target.files[0];if(file){mainImageFallback=null;$('#mainPreview').textContent='Nova capa selecionada. Ela será enviada à nuvem ao concluir.'}};
 // Catálogo amplo: pesquisa de jogos com seleção direta para o ranking ou para uma SUB.
 const catalogRequests=new Map();
 let mainSearchTimer=null;
@@ -122,9 +138,34 @@ $('#subsEditor').oninput=e=>{
   const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined){const i=+queryIndex;clearTimeout(subSearchTimers.get(i));const q=e.target.value.trim();if(q.length<2){const status=$(`[data-sub-status="${i}"]`),results=$(`[data-sub-results="${i}"]`);if(status)status.textContent='Digite pelo menos 2 letras para pesquisar.';if(results)results.innerHTML='';return}subSearchTimers.set(i,setTimeout(()=>searchCatalog(q,i),350))}
 };
 $('#subsEditor').onkeydown=e=>{const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined&&e.key==='Enter'){e.preventDefault();const i=+queryIndex;clearTimeout(subSearchTimers.get(i));searchCatalog(e.target.value,i)}};
-$('#subsEditor').onchange=async e=>{const rankIndex=e.target.dataset.subRank;if(rankIndex!==undefined){draftSubs[+rankIndex].rank=e.target.value;return}const idx=e.target.dataset.subFile;if(idx!==undefined){try{draftSubs[+idx].cover=await readImage(e.target.files[0]);draftSubs[+idx].coverFallback=null;e.target.parentElement.nextElementSibling.textContent='Nova capa selecionada.'}catch(err){showToast(err.message)}}};
+$('#subsEditor').onchange=e=>{const rankIndex=e.target.dataset.subRank;if(rankIndex!==undefined){draftSubs[+rankIndex].rank=e.target.value;return}const idx=e.target.dataset.subFile;if(idx!==undefined&&e.target.files[0]){draftSubs[+idx].coverFile=e.target.files[0];draftSubs[+idx].coverFallback=null;e.target.parentElement.nextElementSibling.textContent='Nova capa selecionada. Será enviada à nuvem ao concluir.'}};
 $('#subsEditor').onclick=e=>{const up=e.target.closest('[data-sub-up]'),down=e.target.closest('[data-sub-down]'),remove=e.target.closest('[data-remove-sub]');if(up){const i=+up.dataset.subUp;if(i>0){[draftSubs[i-1],draftSubs[i]]=[draftSubs[i],draftSubs[i-1]];renderSubs()}return}if(down){const i=+down.dataset.subDown;if(i<draftSubs.length-1){[draftSubs[i+1],draftSubs[i]]=[draftSubs[i],draftSubs[i+1]];renderSubs()}return}if(remove){draftSubs.splice(+remove.dataset.removeSub,1);renderSubs()}};
-form.onsubmit=async e=>{e.preventDefault();const name=$('#gameName').value.trim();if(!name){showToast('Digite o nome do jogo.');return}try{const uploaded=await readImage($('#gameCover').files[0]);const game={id:editingId||uid(),name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subs:draftSubs.filter(s=>s.name.trim()).map(s=>({name:s.name.trim(),cover:s.cover||null,coverFallback:s.coverFallback||null,rank:s.rank||''}))};if(editingId){games=games.map(x=>x.id===editingId?game:x)}else games.push(game);dialog.close();render();save()}catch(err){showToast(err.message)}};
+form.onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('#gameName').value.trim();
+  if(!name){showToast('Digite o nome do jogo.');return}
+  const submitButton=form.querySelector('button[type="submit"]');
+  const originalLabel=submitButton?.textContent;
+  if(submitButton){submitButton.disabled=true;submitButton.textContent='ENVIANDO CAPAS...'}
+  try{
+    const gameId=editingId||uid();
+    const mainFile=$('#gameCover').files[0];
+    const uploaded=mainFile?await uploadGameCover(mainFile,gameId,'main'):null;
+    const savedSubs=[];
+    for(let i=0;i<draftSubs.length;i++){
+      const candidate=draftSubs[i];
+      if(!candidate.name.trim())continue;
+      const candidateCover=candidate.coverFile
+        ?await uploadGameCover(candidate.coverFile,gameId,'candidate-'+i)
+        :candidate.cover||null;
+      savedSubs.push({name:candidate.name.trim(),cover:candidateCover,coverFallback:candidate.coverFile?null:(candidate.coverFallback||null),rank:candidate.rank||''});
+    }
+    const game={id:gameId,name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subs:savedSubs};
+    if(editingId){games=games.map(x=>x.id===editingId?game:x)}else games.push(game);
+    dialog.close();render();save();
+  }catch(err){showToast(err.message||'Não foi possível salvar as capas. Seus dados anteriores foram mantidos.')}
+  finally{if(submitButton){submitButton.disabled=false;submitButton.textContent=originalLabel||'Concluir'}}
+};
 grid.onclick=e=>{const b=e.target.closest('button[data-action]');if(!b)return;const i=games.findIndex(g=>g.id===b.dataset.id);if(i<0)return;switch(b.dataset.action){case'edit':openEditor(games[i].id);break;case'delete':if(confirm(`Excluir "${games[i].name}" do ranking?`)){games.splice(i,1);render();save()}break;case'up':if(i>0){[games[i-1],games[i]]=[games[i],games[i-1]];render();save()}break;case'down':if(i<games.length-1){[games[i+1],games[i]]=[games[i],games[i+1]];render();save()}break}};
 $('#saveBtn').onclick=save;
 $('#rankingTitle').onblur=()=>{save()};
