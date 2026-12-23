@@ -105,7 +105,9 @@
       
       <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
       <label class="share-setting"><input id="profileShareContent" type="checkbox"> Compartilhar meu ranking, listas e respostas com meus amigos</label>
-      <p class="profile-note">Se desmarcado, seu conteúdo continua privado. Amigos nunca poderão editar seus dados.</p>
+      <label class="share-setting"><input id="profilePublicProfile" type="checkbox"> Permitir que qualquer pessoa veja meu perfil pelo link, sem cadastro</label>
+      <button type="button" class="btn btn-ghost" id="copyPublicProfileLink" disabled>Copiar link público do perfil</button>
+      <p class="profile-note">O link público só funciona quando esta opção e o compartilhamento de conteúdo estiverem ativados. Quem acessar poderá visualizar, mas nunca editar seu perfil.</p>
       <p class="profile-note">Escolha as imagens diretamente do seu computador ou celular. Até 5 MB por imagem.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelProfileDialog">Cancelar</button><button type="submit" class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button></div>
       <p id="profileMessage" class="profile-message" role="status" aria-live="polite"></p>
@@ -154,7 +156,7 @@
   <input id="backupFile" type="file" accept="application/json,.json" hidden>
   <div id="toast" class="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="script.js?v=20261218-email-only"></script>
+  <script src="script.js?v=20261223-public-profile1"></script>
   <script src="sync.js"></script>
   <script src="social-profiles.js"></script>
 </body>

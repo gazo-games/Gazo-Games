@@ -451,3 +451,22 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
     width: 100vw;
   }
 }
+
+
+/* Perfil público: apresenta apenas a página compartilhada, sem tela de login. */
+body.public-profile-mode > .topbar,
+body.public-profile-mode > .main-tabs,
+body.public-profile-mode > .container {
+  display: none !important;
+}
+body.public-profile-mode .friend-profile-dialog {
+  width: min(1500px, 96vw);
+  max-width: none;
+  max-height: 94vh;
+}
+body.public-profile-mode .friend-profile-view {
+  padding: clamp(18px, 3vw, 42px);
+}
+body.public-profile-mode .friend-profile-content {
+  padding-bottom: 32px;
+}

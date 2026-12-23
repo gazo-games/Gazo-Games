@@ -213,6 +213,8 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   let authMode = 'login';
   const $auth = (id) => document.getElementById(id);
   const authScreen = $auth('authScreen');
+  const publicProfileName = new URLSearchParams(window.location.search).get('perfil');
+  window.gazoPublicProfileRoute = publicProfileName;
   const setMessage = (message, error = false) => {
     const el = $auth('authMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error);
   };
@@ -279,12 +281,23 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     profileDialog.showModal();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
-    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content').eq('id', user.id).single();
+    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content, public_profile').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
     $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
-    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; $auth('profilePublicProfile').checked = !!data.public_profile; $auth('copyPublicProfileLink').disabled = !data.public_profile; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
+
+  $auth('profilePublicProfile').addEventListener('change', e => { $auth('copyPublicProfileLink').disabled = !e.target.checked; });
+  $auth('copyPublicProfileLink').addEventListener('click', async () => {
+    if (!$auth('profilePublicProfile').checked) { profileMessage('Ative e salve o perfil público primeiro.', true); return; }
+    const username = $auth('profileUsername').value.trim();
+    if (!username) { profileMessage('Seu nome de usuário ainda não está disponível.', true); return; }
+    const url = window.location.origin + window.location.pathname + '?perfil=' + encodeURIComponent(username);
+    try { await navigator.clipboard.writeText(url); profileMessage('Link público copiado! Envie para quem quiser.'); }
+    catch { profileMessage('Não foi possível copiar automaticamente. Link: ' + url, true); }
+  });
+
   $auth('closeProfileDialog').addEventListener('click', () => profileDialog.close());
   $auth('cancelProfileDialog').addEventListener('click', () => profileDialog.close());
   $auth('profileForm').addEventListener('submit', async e => {
@@ -303,7 +316,8 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
       const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
       const share_content = $auth('profileShareContent').checked;
-      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, updated_at: new Date().toISOString() }).eq('id', user.id);
+      const public_profile = $auth('profilePublicProfile').checked;
+      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, public_profile, updated_at: new Date().toISOString() }).eq('id', user.id);
       if (error) throw error;
       savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
       const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
@@ -339,7 +353,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       wrap.append(avatar, label, profile, friends, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
     } else if ($auth('accountMenu')) { $auth('accountMenu').querySelector('.account-label').textContent = user.user_metadata?.username || user.email || 'Minha conta'; refreshAccountIdentity(user); }
   };
-  const showAuth = () => { document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
+  const showAuth = () => { if (window.gazoPublicProfileRoute) { document.body.classList.remove('auth-required'); authScreen.hidden = true; return; } document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
   $auth('authSwitchBtn').addEventListener('click', () => setMode(authMode === 'signup' ? 'login' : 'signup'));
   $auth('forgotPasswordBtn').addEventListener('click', () => setMode('recovery'));
   $auth('resendConfirmationBtn').addEventListener('click', async () => {

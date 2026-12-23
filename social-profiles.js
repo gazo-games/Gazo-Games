@@ -54,7 +54,7 @@
     host.querySelectorAll('[data-friend-tab]').forEach(b=>b.classList.toggle('active',b.dataset.friendTab===tab));
     host.querySelectorAll('[data-friend-page]').forEach(p=>p.classList.toggle('active',p.dataset.friendPage===tab));
   }
-  async function openProfile(id) {
+  async function openProfile(id, publicMode = false) {
     $('friendProfileName').textContent='Carregando perfil...';
     $('friendProfileUsername').textContent='';$('friendProfileBio').textContent='';
     $('friendProfileContent').innerHTML='<p class="profile-loading">Carregando coleção do jogador...</p>';
@@ -63,8 +63,11 @@
     dialog.showModal();
     try {
       const {data:{user}}=await client.auth.getUser();
-      if(!user) throw new Error('Entre novamente para ver perfis.');
-      const {data:profile,error:profileError}=await client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio').eq('id',id).single();
+      if(!user && !publicMode) throw new Error('Entre novamente para ver perfis.');
+      let profileQuery=client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio,public_profile');
+      profileQuery=profileQuery.eq(publicMode?'username':'id',id);
+      const {data:profile,error:profileError}=await profileQuery.single();
+      if(publicMode && !profile?.public_profile) throw new Error('Este perfil não está disponível publicamente. Peça ao dono para ativar o acesso por link.');
       if(profileError) throw profileError;
       $('friendProfileName').textContent=profile.display_name||profile.username||'Jogador';
       $('friendProfileUsername').textContent=profile.username?'@'+profile.username:'';
@@ -89,5 +92,12 @@
   }
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-view-profile]');if(btn){e.preventDefault();openProfile(btn.dataset.viewProfile);}});
   $('closeFriendProfile').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  dialog.addEventListener('click',e=>{if(e.target===dialog && !window.gazoPublicProfileRoute)dialog.close();});
+  const publicUsername=new URLSearchParams(window.location.search).get('perfil');
+  if(publicUsername){
+    document.body.classList.add('public-profile-mode');
+    $('closeFriendProfile').hidden=true;
+    dialog.addEventListener('cancel',e=>e.preventDefault());
+    openProfile(publicUsername,true);
+  }
 })();
