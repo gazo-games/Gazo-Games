@@ -485,10 +485,24 @@ body.public-profile-mode #friendProfileDialog {
   box-shadow:none;
 }
 body.public-profile-mode #friendProfileDialog::backdrop { background:transparent; }
-body.public-profile-mode .friend-profile-view { min-height:100vh; }
-body.public-profile-mode .friend-profile-banner,
-body.public-profile-mode .friend-profile-head { display:none !important; }
-body.public-profile-mode .friend-profile-content { padding:42px max(24px,calc((100vw - 1180px)/2)) 60px; }
+body.public-profile-mode .friend-profile-view { min-height:100vh; padding:0; }
+body.public-profile-mode .friend-profile-banner { height:clamp(130px,20vw,240px); margin:0; }
+body.public-profile-mode .friend-profile-head {
+  padding:0 max(24px,calc((100vw - 1180px)/2)) 22px;
+  border-bottom:1px solid var(--line);
+  background:var(--panel);
+}
+body.public-profile-mode .friend-profile-avatar { margin-top:-42px; }
+body.public-profile-mode .friend-profile-head .close-btn { display:none !important; }
+body.public-profile-mode .friend-profile-content { padding:26px max(24px,calc((100vw - 1180px)/2)) 60px; }
+body.public-profile-mode .friend-profile-tabs { margin-top:0; }
+body.public-profile-mode .friend-view-page { display:none; }
+body.public-profile-mode .friend-view-page.active { display:block; }
+body.public-profile-mode .friend-profile-pages { min-height:300px; }
+body.public-profile-mode .friend-custom-list .custom-list-head { justify-content:flex-start; }
+body.public-profile-mode .friend-custom-list .friend-list-index { color:var(--red); font-weight:900; }
+body.public-profile-mode .friend-about-answer { color:var(--text); white-space:pre-wrap; line-height:1.6; }
+body.public-profile-mode .about-card { min-width:0; }
 body.public-profile-mode .public-games-heading {
   display:flex; align-items:end; justify-content:space-between; gap:20px; margin:0 0 34px;
 }
@@ -500,7 +514,8 @@ body.public-profile-mode .public-game-card { min-width:0; }
 body.public-profile-mode .public-games-page .games-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:34px 28px; }
 @media(max-width:950px) { body.public-profile-mode .public-games-page .games-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 22px; } }
 @media(max-width:560px) {
-  body.public-profile-mode .friend-profile-content { padding:30px 15px; }
+  body.public-profile-mode .friend-profile-head { padding:0 15px 18px; }
+  body.public-profile-mode .friend-profile-content { padding:22px 15px 40px; }
   body.public-profile-mode .public-games-heading { align-items:start; flex-direction:column; }
   body.public-profile-mode .public-games-page .games-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 13px; }
 }
