@@ -530,3 +530,10 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
 .brand-public-link{display:inline-flex;align-items:center;max-width:min(78vw,620px);padding:7px 11px;border:1px solid #e44747;border-radius:7px;background:rgba(228,71,71,.16);color:#ff7777;font-size:11px;font-weight:900;letter-spacing:.25px;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
 .brand-public-link:hover{background:rgba(228,71,71,.28);color:#fff}
 @media(max-width:560px){.brand-lockup{gap:6px}.brand-public-link{font-size:9px;padding:6px 8px;max-width:88vw}.topbar{align-items:flex-start}}
+
+
+/* Setas para escolher a posição dos candidatos no editor. */
+.sub-editor-controls{display:flex;align-items:center;gap:6px}
+.sub-order-btn{display:grid;place-items:center;width:30px;height:30px;border:1px solid #444;border-radius:7px;background:#202020;color:#fff;font-size:17px;font-weight:900;line-height:1;cursor:pointer}
+.sub-order-btn:hover:not(:disabled){border-color:var(--red);background:rgba(228,71,71,.16)}
+.sub-order-btn:disabled{opacity:.28;cursor:not-allowed}
