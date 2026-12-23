@@ -406,16 +406,18 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
 
 
 
-/* GAZO GAMES — layout realmente amplo em desktops */
+
+
+/* GAZO GAMES — aproveitamento fluido da largura, inclusive com zoom reduzido */
 @media (min-width: 900px) {
   .topbar {
-    padding-left: max(28px, calc((100vw - 1800px) / 2));
-    padding-right: max(28px, calc((100vw - 1800px) / 2));
+    padding-left: 3vw !important;
+    padding-right: 3vw !important;
   }
   .main-tabs,
   .container {
-    width: min(94vw, 1800px) !important;
-    max-width: 1800px !important;
+    width: 94vw !important;
+    max-width: none !important;
     margin-left: auto !important;
     margin-right: auto !important;
   }
@@ -424,33 +426,24 @@ body.auth-required>.topbar,body.auth-required>.main-tabs,body.auth-required>.con
     padding-right: 0 !important;
   }
   .container {
-    padding: 38px 0 36px !important;
+    padding: 30px 0 36px !important;
   }
   .games-grid,
   .friend-view-page .games-grid {
-    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)) !important;
-    gap: 38px 30px !important;
+    grid-template-columns: repeat(auto-fit, minmax(clamp(220px, 20vw, 420px), 1fr)) !important;
+    gap: clamp(18px, 2vw, 36px) !important;
   }
   .friend-profile-dialog {
-    width: min(1700px, 96vw) !important;
+    width: 96vw !important;
+    max-width: none !important;
   }
   .friend-profile-view {
-    padding-left: clamp(24px, 3vw, 52px);
-    padding-right: clamp(24px, 3vw, 52px);
-  }
-}
-@media (min-width: 900px) and (max-width: 1100px) {
-  .games-grid,
-  .friend-view-page .games-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    padding-left: 3vw;
+    padding-right: 3vw;
   }
 }
 @media (max-width: 899px) {
-  .container {
-    width: 100%;
-    max-width: none;
-  }
-  .main-tabs {
+  .container, .main-tabs {
     width: 100%;
     max-width: none;
   }
