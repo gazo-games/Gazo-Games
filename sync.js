@@ -25,10 +25,8 @@
   async function pushCloud(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
     const local = readLocal();
-    const { data: profile, error: profileError } = await client.from('profiles').select('share_content').eq('id', userId).maybeSingle();
-    if (profileError || !profile) { console.error('GAZO profile sharing:', profileError); toast('Não foi possível verificar o compartilhamento com amigos.'); return; }
-    // A página de jogos (ranking) é pública por padrão; listas e respostas continuam sob controle de amigos.
-    const visibilityFor = type => type === 'ranking' ? 'public' : (profile.share_content ? 'friends' : 'private');
+    // Ranking, Listas e Sobre Você fazem parte da página pública do jogador.
+    const visibilityFor = () => 'public';
     const rows = [
       { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility: visibilityFor('ranking') },
       { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility: visibilityFor('lists') },
