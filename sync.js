@@ -6,6 +6,14 @@
   let applyingCloud = false;
   let saveTimer = null;
   let lastUserId = null;
+  // Serializa envios para impedir que gravações concorrentes sobrescrevam uma versão mais nova do ranking.
+  let pushQueue = Promise.resolve();
+  const queuePushCloud = userId => {
+    pushQueue = pushQueue.catch(() => {}).then(() => pushCloudNow(userId));
+    return pushQueue;
+  };
+  // Imagens já enviadas nesta sessão: evita reenviar a mesma a cada salvamento.
+  const uploads = new Map(), uploadedUrls = new Map();
   const revisionKey = userId => `gazo-sync-revision-${userId}`;
 
   const readLocal = () => {
@@ -22,32 +30,69 @@
     if (el) { el.textContent = message; el.classList.add('show'); }
   };
 
-  async function pushCloud(userId) {
+  // Converte capas coladas/selecionadas como data URI em arquivos no Storage.
+  // O banco recebe apenas URLs leves, nunca megabytes de base64 dentro do JSON.
+  async function externalizeEmbeddedImages(value, userId) {
+    if (typeof value === 'string' && /^data:image\/[a-zA-Z0-9.+-]+;base64,/.test(value)) {
+      const key = userId + '|' + value;
+      if (!uploads.has(key)) uploads.set(key, uploadImage(value, userId).then(
+        url => { uploadedUrls.set(key, url); return url; },
+        error => { uploads.delete(key); throw error; }
+      ));
+      return uploads.get(key);
+    }
+    if (Array.isArray(value)) return Promise.all(value.map(item => externalizeEmbeddedImages(item, userId)));
+    if (value && typeof value === 'object') {
+      const entries = await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await externalizeEmbeddedImages(item, userId)]));
+      return Object.fromEntries(entries);
+    }
+    return value;
+  }
+
+  // Troca, de uma só vez, as imagens já enviadas pelos seus endereços.
+  const applyUploaded = (value, userId) => {
+    if (typeof value === 'string') return uploadedUrls.get(userId + '|' + value) || value;
+    if (Array.isArray(value)) return value.map(item => applyUploaded(item, userId));
+    if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, applyUploaded(item, userId)]));
+    return value;
+  };
+
+  async function uploadImage(value, userId) {
+      const response = await fetch(value);
+      const blob = await response.blob();
+      const mime = blob.type || 'image/jpeg';
+      const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : mime.includes('gif') ? 'gif' : 'jpg';
+      const path = userId + '/synced-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9) + '.' + ext;
+      const { data, error } = await client.storage.from('game-covers').upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false });
+      if (error || !data?.path) throw new Error('Não consegui guardar uma das imagens na nuvem: ' + (error?.message || 'falha no envio'));
+      const { data: publicData } = client.storage.from('game-covers').getPublicUrl(data.path);
+      if (!publicData?.publicUrl) throw new Error('A imagem foi enviada, mas não consegui gerar seu endereço.');
+      return publicData.publicUrl;
+  }
+
+  async function pushCloudNow(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
-    const local = readLocal();
-    const { data: profile, error: profileError } = await client.from('profiles').select('share_content').eq('id', userId).maybeSingle();
-    if (profileError || !profile) {
-      console.error('GAZO profile sharing:', profileError);
-      toast('Não foi possível verificar sua permissão de compartilhamento.');
+    let local;
+    try {
+      await externalizeEmbeddedImages(readLocal(), userId);
+      // Relê depois do envio, para não apagar o que mudou enquanto as imagens subiam.
+      const latest = readLocal();
+      local = applyUploaded(latest, userId);
+      if (JSON.stringify(local) !== JSON.stringify(latest)) {
+        writeLocal(local);
+        toast('Capas otimizadas e guardadas na nuvem.');
+      }
+    } catch (imageError) {
+      console.error('GAZO image sync:', imageError);
+      toast(imageError.message || 'Não foi possível guardar as capas. Mantive os dados atuais.');
       return;
     }
-    const visibility = profile.share_content ? 'friends' : 'private';
-    // Ao desligar o compartilhamento, torna privado tudo o que já está na nuvem,
-    // inclusive as áreas que abaixo não forem reenviadas.
-    if (visibility === 'private') {
-      const { error: privacyError } = await client.from('user_content')
-        .update({ visibility })
-        .eq('user_id', userId)
-        .neq('visibility', 'private');
-      if (privacyError) {
-        console.error('GAZO privacy:', privacyError);
-        toast('Não foi possível tornar seu conteúdo privado. Tente salvar o perfil novamente.');
-      }
-    }
+    // Ranking, Listas e Sobre Você fazem parte da página pública do jogador.
+    const visibilityFor = () => 'public';
     const rows = [
-      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility },
-      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility },
-      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {}, aboutQuestions: Array.isArray(local.aboutQuestions) ? local.aboutQuestions : [] }, visibility }
+      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility: visibilityFor('ranking') },
+      { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility: visibilityFor('lists') },
+      { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {}, aboutQuestions: Array.isArray(local.aboutQuestions) ? local.aboutQuestions : [] }, visibility: visibilityFor('about') }
     ];
     // Salva cada área separadamente: uma imagem grande em "Sobre Você"
     // não pode impedir que Ranking e Listas sejam sincronizados.
@@ -106,7 +151,7 @@
     const local = readLocal();
     if (!data || data.length === 0) {
       lastUserId = user.id;
-      await pushCloud(user.id); // Migra os dados que já existirem neste navegador.
+      await queuePushCloud(user.id); // Migra os dados que já existirem neste navegador.
       return local;
     }
     const remoteRevision = Math.max(...data.map(row => Date.parse(row.updated_at || '') || 0));
@@ -120,7 +165,7 @@
     // de aparelhos que ainda não tinham marcador de revisão.
     if ((localRevision > remoteRevision) || hasLegacyLocalData) {
       lastUserId = user.id;
-      await pushCloud(user.id);
+      await queuePushCloud(user.id);
       return local;
     }
     const merged = { ...local };
@@ -165,7 +210,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       const { data: { user } } = await client.auth.getUser();
-      if (user) { lastUserId = user.id; await pushCloud(user.id); }
+      if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
     }, 900);
   };
 
@@ -175,13 +220,13 @@
     clearTimeout(explicitSaveTimer);
     explicitSaveTimer = setTimeout(async () => {
       const { data: { user } } = await client.auth.getUser();
-      if (user) { lastUserId = user.id; await pushCloud(user.id); }
+      if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
     }, 500);
   });
 
   window.addEventListener('gazo:sharing-changed', async () => {
     const { data: { user } } = await client.auth.getUser();
-    if (user) { lastUserId = user.id; await pushCloud(user.id); }
+    if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
   });
 
   // Ao voltar para a aba, busca alterações feitas em outro dispositivo.

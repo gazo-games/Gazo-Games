@@ -7,7 +7,7 @@
   const dialog = $('friendProfileDialog');
   const questions = ['Paixão recente','Franquia favorita','Melhor trilha sonora','Protagonista favorito','Coadjuvante favorito','Antagonista favorito','Melhor história','Melhor gameplay','Não jogou, mas gostaria','Você ama, todos odeiam','Você odeia, todos amam','Melhor arte/visual','Maior surpresa','Maior decepção','Jogo da infância','Jogo relaxante','Jogo estressante','Sempre joga de novo'];
   const empty = message => '<div class="friend-empty-state"><span>✦</span><h3>'+safe(message)+'</h3></div>';
-  const tier = value => value ? '<span class="tier-badge">'+safe(value)+'</span>' : '';
+  const tier = value => { const classes = {'S+':'tier-Splus','S':'tier-S','A+':'tier-Aplus','A':'tier-A','B+':'tier-Bplus','B':'tier-B','C+':'tier-Cplus','C':'tier-C','D':'tier-D','E':'tier-E','F':'tier-F','N':'tier-N'}; return value ? '<span class="tier-badge '+(classes[value]||'')+'">'+safe(value)+'</span>' : ''; };
   const cover = (src, fallback, cls, alt) => src
     ? '<img class="'+cls+'" src="'+safe(src)+'" data-fallback="'+safe(fallback||'')+'" alt="'+safe(alt||'')+'">'
     : '<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>';
@@ -26,18 +26,24 @@
   }
   function gameCard(g,i) {
     const subs=(g.subs||[]).filter(s=>s.name||s.cover);
-    const candidates=subs.length ? '<section class="friend-candidates"><div class="friend-candidates-heading"><span>CANDIDATOS AO TOP 1</span><b>'+subs.length+'</b></div><div class="friend-candidate-grid">'+subs.map(s=>'<article class="friend-candidate-card"><div class="friend-candidate-info"><strong>'+safe(s.name||'Jogo sem nome')+'</strong>'+tier(s.rank)+'</div>'+(s.cover?cover(s.cover,s.coverFallback,'friend-candidate-cover','Capa de '+(s.name||'candidato')):'<div class="friend-candidate-placeholder">'+safe((s.name||'J').slice(0,1).toUpperCase())+'</div>')+'</article>').join('')+'</div></section>' : '';
+    const candidates=subs.length ? '<section class="friend-candidates"><div class="friend-candidates-heading"><span>'+safe(g.subsLabel||'Candidatos')+'</span><b>'+subs.length+'</b></div><div class="friend-candidate-grid">'+subs.map(s=>'<article class="friend-candidate-card"><div class="friend-candidate-info"><strong>'+safe(s.name||'Jogo sem nome')+'</strong>'+tier(s.rank)+'</div>'+(s.cover?cover(s.cover,s.coverFallback,'friend-candidate-cover','Capa de '+(s.name||'candidato')):'<div class="friend-candidate-placeholder">'+safe((s.name||'J').slice(0,1).toUpperCase())+'</div>')+'</article>').join('')+'</div></section>' : '';
     return '<article class="game-card friend-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo'))+'</div></div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+candidates+'</article>';
   }
   function renderOverview(ranking,lists,about) {
     const games=getGames(ranking), candidates=allCandidates(games), answers=getAnswers(about);
     const answered=questions.filter((q,i)=>String(answers[i]?.answer||'').trim()).length;
-    const tiers=['S+','S','A+','A','B+','B','C+','C','D','E','F'].map(t=>({name:t,count:games.filter(g=>g.rank===t).length})).filter(x=>x.count);
+    const tiers=['S+','S','A+','A','B+','B','C+','C','D','E','F','N'].map(t=>({name:t,count:games.filter(g=>g.rank===t).length})).filter(x=>x.count);
     return '<section class="friend-view-page active" data-friend-page="overview"><aside class="profile-overview-side profile-overview-stats-only"><p class="eyebrow">ESTATÍSTICAS</p><div class="profile-stats">'+stat(games.length,'jogos no ranking')+stat(candidates.length,'candidatos')+stat(lists.length,'listas')+stat(answered,'respostas no perfil')+'</div><div class="profile-tier-summary"><h3>Notas do ranking</h3>'+(tiers.length?tiers.map(t=>'<div class="tier-stat"><span>'+safe(t.name)+'</span><div><i style="width:'+Math.round(t.count/Math.max(games.length,1)*100)+'%"></i></div><b>'+t.count+'</b></div>').join(''): '<p class="profile-muted">Ainda sem notas atribuídas.</p>')+'</div></aside></section>';
   }
   function renderRanking(payload) {
     const games=getGames(payload);
-    return '<section class="friend-view-page" data-friend-page="games"><div class="profile-section-heading"><div><p class="eyebrow">COLEÇÃO PESSOAL</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Os jogos favoritos, organizados na ordem deste jogador.</p></div><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span></div>'+(games.length?'<section class="games-grid">'+games.map(gameCard).join('')+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
+    const cards=games.map((g,i)=>{
+      const subs=(g.subs||[]).filter(s=>s.name||s.cover);
+      const visuals=subs.slice(0,4).map(s=>s.cover?'<img class="sub-thumb" src="'+safe(s.cover)+'" data-fallback="'+safe(s.coverFallback||'')+'" title="'+safe(s.name||'Candidato')+'" alt="Capa de '+safe(s.name||'Candidato')+'">':'<div class="sub-no-cover" title="'+safe(s.name||'Candidato')+'">'+safe((s.name||'Candidato').slice(0,2).toUpperCase())+'</div>').join('');
+      const names=subs.map(s=>'<span class="candidate-name">'+safe(s.name||'Jogo sem nome')+tier(s.rank)+'</span>').join('');
+      return '<article class="game-card public-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+(g.cover?cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo')):'<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>')+'</div>'+(subs.length?'<aside class="sub-stack"><span class="sub-side-label">'+safe(g.subsLabel||'Candidatos')+'</span>'+visuals+(subs.length>4?'<span class="sub-count">+'+(subs.length-4)+'</span>':'')+'</aside>':'<aside class="sub-stack sub-stack-empty"></aside>')+'</div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+(subs.length?'<div class="sub-label">'+safe(g.subsLabel||'Candidatos')+'</div><div class="sub-names">'+names+'</div>':'')+'</article>';
+    }).join('');
+    return '<section class="friend-view-page public-games-page active" data-friend-page="games"><div class="public-games-heading"><div><p class="eyebrow">RANKING DE JOGOS</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Jogos organizados na ordem deste jogador.</p></div><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span></div>'+(games.length?'<section class="games-grid">'+cards+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
   }
   function renderLists(payload) {
     const lists=getLists(payload);
@@ -54,7 +60,7 @@
     host.querySelectorAll('[data-friend-tab]').forEach(b=>b.classList.toggle('active',b.dataset.friendTab===tab));
     host.querySelectorAll('[data-friend-page]').forEach(p=>p.classList.toggle('active',p.dataset.friendPage===tab));
   }
-  async function openProfile(id) {
+  async function openProfile(id, publicMode = false) {
     $('friendProfileName').textContent='Carregando perfil...';
     $('friendProfileUsername').textContent='';$('friendProfileBio').textContent='';
     $('friendProfileContent').innerHTML='<p class="profile-loading">Carregando coleção do jogador...</p>';
@@ -63,31 +69,44 @@
     dialog.showModal();
     try {
       const {data:{user}}=await client.auth.getUser();
-      if(!user) throw new Error('Entre novamente para ver perfis.');
-      const {data:profile,error:profileError}=await client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio').eq('id',id).single();
+      if(!user && !publicMode) throw new Error('Entre novamente para ver perfis.');
+      let profileQuery=client.from('profiles').select('id,username,display_name,avatar_url,banner_url,bio');
+      profileQuery=profileQuery.eq(publicMode?'username':'id',id);
+      const {data:profile,error:profileError}=await profileQuery.maybeSingle();
       if(profileError) throw profileError;
+      if(!profile) throw new Error('Não encontramos essa página de jogos. Confira o nome de usuário no link.');
       $('friendProfileName').textContent=profile.display_name||profile.username||'Jogador';
       $('friendProfileUsername').textContent=profile.username?'@'+profile.username:'';
       $('friendProfileBio').textContent=profile.bio||'';
       if(profile.avatar_url) oldAvatar.outerHTML='<img id="friendProfileAvatar" class="friend-profile-avatar" src="'+safe(profile.avatar_url)+'" alt="">';
       else oldAvatar.textContent=(profile.display_name||profile.username||'?').slice(0,1).toUpperCase();
       if(profile.banner_url){$('friendProfileBannerImage').src=profile.banner_url;$('friendProfileBannerImage').hidden=false;}
-      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',id);
+      const {data:rows,error}=await client.from('user_content').select('content_type,payload,visibility').eq('user_id',profile.id).in('content_type',['ranking','lists','about']).eq('visibility','public');
       if(error) throw error;
       const content=Object.fromEntries((rows||[]).map(r=>[r.content_type,r.payload||{}]));
-      if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não compartilhou o conteúdo com amigos.');return;}
+      if(!rows?.length){$('friendProfileContent').innerHTML=empty('Este jogador ainda não publicou conteúdo.');return;}
       const ranking=content.ranking||{},lists=content.lists||{},about=content.about||{};
       const host=$('friendProfileContent');
-      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil"><button type="button" class="tab-btn active" data-friend-tab="overview">Visão geral</button><button type="button" class="tab-btn" data-friend-tab="games">Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+renderOverview(ranking,lists,about)+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
+      const firstTab=publicMode?'games':'overview';
+      host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil">'+(publicMode?'':'<button type="button" class="tab-btn" data-friend-tab="overview">Visão geral</button>')+'<button type="button" class="tab-btn" data-friend-tab="games">Ranking de Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+(publicMode?'':renderOverview(ranking,lists,about))+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
+      setTab(firstTab,host);
       bindImageFallbacks(host);
-      setTab('overview',host);
       dialog.style.setProperty('--red',/^#[0-9a-f]{6}$/i.test(ranking.theme)?ranking.theme:'#e44747');
     } catch(error) {
+      $('friendProfileName').textContent='Perfil indisponível';
       $('friendProfileContent').innerHTML=empty(error.message||'Não foi possível carregar este perfil.');
     }
   }
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-view-profile]');if(btn){e.preventDefault();openProfile(btn.dataset.viewProfile);}});
   $('closeFriendProfile').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  dialog.addEventListener('click',e=>{if(e.target===dialog && !window.gazoPublicProfileRoute)dialog.close();});
+  const publicParams=new URLSearchParams(window.location.search);
+  const publicUsername=publicParams.get('jogos') || publicParams.get('perfil');
+  if(publicUsername){
+    document.body.classList.add('public-profile-mode');
+    $('closeFriendProfile').hidden=true;
+    dialog.addEventListener('cancel',e=>e.preventDefault());
+    openProfile(publicUsername,true);
+  }
 })();

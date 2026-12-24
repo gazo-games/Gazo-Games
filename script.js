@@ -5,14 +5,30 @@ let games = [], editingId = null, draftSubs = [], mainImageData = null, mainImag
 function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
 function readImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
-function readOptimizedImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}if(file.size>8*1024*1024){reject(new Error('Escolha uma imagem de até 8 MB.'));return}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Não foi possível abrir a imagem.'));img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.82))};img.src=reader.result};reader.readAsDataURL(file)})}
+async function uploadGameCover(file, gameId, label='cover'){
+  if(!file)return null;
+  const client=window.gazoAuth;
+  if(!client)throw new Error('Não foi possível conectar ao armazenamento. Entre novamente na sua conta.');
+  const {data:{user},error:authError}=await client.auth.getUser();
+  if(authError||!user)throw new Error('Sua sessão expirou. Entre novamente antes de salvar a capa.');
+  const optimized=await readOptimizedImage(file);
+  const blob=await (await fetch(optimized)).blob();
+  const safeId=String(gameId||uid()).replace(/[^a-zA-Z0-9_-]/g,'');
+  const path=user.id+'/'+safeId+'/'+label+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)+'.jpg';
+  const {data,error}=await client.storage.from('game-covers').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
+  if(error||!data?.path)throw new Error('Não consegui enviar a capa para a nuvem: '+(error?.message||'erro no envio')+'. Tente novamente.');
+  const {data:publicData}=client.storage.from('game-covers').getPublicUrl(data.path);
+  if(!publicData?.publicUrl)throw new Error('A capa foi enviada, mas não consegui gerar o endereço dela.');
+  return publicData.publicUrl;
+}
+function readOptimizedImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}if(file.size>20*1024*1024){reject(new Error('Escolha uma imagem de até 20 MB.'));return}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Não foi possível abrir a imagem.'));img.onload=()=>{const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.84))};img.src=reader.result};reader.readAsDataURL(file)})}
 function save(){try{localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify({title:$('#rankingTitle').textContent.trim(),games}));showToast('Ranking salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Talvez as imagens sejam grandes demais.')}} 
 function load(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];if(d.title)$('#rankingTitle').textContent=d.title}catch(e){games=[]}render()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const tierValues=['S+','S','A+','A','B+','B','C+','C','D','E','F'];
+const tierValues=['S+','S','A+','A','B+','B','C+','C','D','E','F','N'];
 function tierClass(value){return tierValues.includes(value)?'tier-'+value.replace('+','plus'):''}
 function tierBadge(value){return value?`<span class="tier-badge ${tierClass(value)}">${esc(value)}</span>`:''}
-function tierSelect(value='',attrs=''){return `<select ${attrs}>${['','S+','S','A+','A','B+','B','C+','C','D','E','F'].map(v=>`<option value="${v}" ${value===v?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select>`}
+function tierSelect(value='',attrs=''){return `<select ${attrs}>${['','S+','S','A+','A','B+','B','C+','C','D','E','F','N'].map(v=>`<option value="${v}" ${value===v?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select>`}
 function render(){
   grid.innerHTML='';$('#gameCount').textContent=`${games.length} ${games.length===1?'jogo':'jogos'} no ranking`;
   $('#emptyState').classList.toggle('show',games.length===0);
@@ -23,7 +39,7 @@ function render(){
       ? `<img class="sub-thumb" src="${esc(s.cover)}" data-fallback="${esc(s.coverFallback||'')}" title="${esc(s.name||'Candidato')}" alt="Capa de ${esc(s.name||'Candidato')}">`
       : `<div class="sub-no-cover" title="${esc(s.name||'Candidato')}">${esc((s.name||'Candidato').slice(0,2).toUpperCase())}</div>`).join('');
     const candidateNames=subs.map(s=>`<span class="candidate-name">${esc(s.name||'Jogo sem nome')}${tierBadge(s.rank||'')}</span>`).join('');
-    card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${esc(g.cover)}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas dos candidatos"><span class="sub-side-label">CANDIDATOS</span>${subVisuals}${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}${subs.length?`<div class="sub-label">CANDIDATOS</div><div class="sub-names">${candidateNames}</div>`:''}<div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${esc(g.id)}">Editar</button><button class="icon-btn" data-action="up" data-id="${esc(g.id)}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${esc(g.id)}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${esc(g.id)}">Excluir</button></div>`;
+    card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${esc(g.cover)}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas da seção"><span class="sub-side-label">${esc(g.subsLabel||'Candidatos')}</span>${subVisuals}${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}${subs.length?`<div class="sub-label">${esc(g.subsLabel||'Candidatos')}</div><div class="sub-names">${candidateNames}</div>`:''}<div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${esc(g.id)}">Editar</button><button class="icon-btn" data-action="up" data-id="${esc(g.id)}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${esc(g.id)}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${esc(g.id)}">Excluir</button></div>`;
     card.querySelectorAll('img[data-fallback]').forEach(img=>img.addEventListener('error',()=>{const fallback=img.dataset.fallback;if(fallback&&img.src!==fallback){img.src=fallback}else if(img.classList.contains('main-cover')){const ph=document.createElement('div');ph.className='cover-placeholder';ph.innerHTML='CAPA NÃO<br>ADICIONADA';img.replaceWith(ph)}else if(img.classList.contains('sub-thumb')){const ph=document.createElement('div');ph.className='sub-no-cover';ph.textContent='JOGO';img.replaceWith(ph)}else img.remove()}));
     grid.appendChild(card);
   });
@@ -33,13 +49,16 @@ function openEditor(id=null){
   $('#dialogTitle').textContent=g?'Editar jogo':'Adicionar jogo';$('#gameName').value=g?.name||'';$('#gameCover').value='';$('#catalogQuery').value='';$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Ou pule a pesquisa e preencha os dados manualmente abaixo.';mainImageData=g?.cover||null;mainImageFallback=g?.coverFallback||null;
   $('#mainPreview').textContent=mainImageData?'Capa atual mantida. Escolha outra imagem para substituir.':'Nenhuma capa selecionada';
   $('#gameTier').value=g?.rank||'';
+  $('#subsLabel').value=g?.subsLabel||'Candidatos';
+  $('#subsHeading').textContent=$('#subsLabel').value;
+  $('#subsLabel').oninput=()=>$('#subsHeading').textContent=$('#subsLabel').value.trim()||'Nome da seção';
   draftSubs=(g?.subs||[]).map(s=>({...s}));renderSubs();dialog.showModal();
 }
-function renderSubs(){const host=$('#subsEditor');host.innerHTML='';draftSubs.forEach((s,i)=>{const el=document.createElement('div');el.className='sub-editor';el.innerHTML=`<div class="sub-editor-top"><strong>CANDIDATO ${i+1}</strong><button type="button" class="sub-remove" data-remove-sub="${i}">Remover</button></div><div class="sub-catalog"><strong>CATÁLOGO AMPLO</strong><input class="sub-catalog-query" data-sub-query="${i}" type="search" autocomplete="off" placeholder="Pesquisar jogo para este candidato..."><div class="sub-catalog-status" data-sub-status="${i}">Pesquise e selecione um resultado ou preencha manualmente.</div><div class="sub-catalog-results" data-sub-results="${i}"></div></div><label>Nome do candidato<input data-sub-name="${i}" maxlength="100" value="${esc(s.name||'')}" placeholder="Nome do jogo"></label><label>Capa do candidato<input data-sub-file="${i}" type="file" accept="image/*"></label><label class="tier-field">Classificação do candidato<select data-sub-rank="${i}">${['','S+','S','A+','A','B+','B','C+','C','D','E','F'].map(v=>`<option value="${v}" ${((s.rank||'')===v)?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select></label><div class="preview-note">${s.cover?'Capa atual mantida.':'Nenhuma capa selecionada'}</div>`;host.appendChild(el)})}
+function renderSubs(){const host=$('#subsEditor');host.innerHTML='';draftSubs.forEach((s,i)=>{const el=document.createElement('div');el.className='sub-editor';el.innerHTML=`<div class="sub-editor-top"><strong>CANDIDATO ${i+1}</strong><div class="sub-editor-controls"><button type="button" class="sub-order-btn" data-sub-up="${i}" ${i===0?"disabled":""} aria-label="Mover candidato para cima" title="Subir">↑</button><button type="button" class="sub-order-btn" data-sub-down="${i}" ${i===draftSubs.length-1?"disabled":""} aria-label="Mover candidato para baixo" title="Descer">↓</button><button type="button" class="sub-remove" data-remove-sub="${i}">Remover</button></div></div><div class="sub-catalog"><strong>CATÁLOGO AMPLO</strong><input class="sub-catalog-query" data-sub-query="${i}" type="search" autocomplete="off" placeholder="Pesquisar jogo para este candidato..."><div class="sub-catalog-status" data-sub-status="${i}">Pesquise e selecione um resultado ou preencha manualmente.</div><div class="sub-catalog-results" data-sub-results="${i}"></div></div><label>Nome do candidato<input data-sub-name="${i}" maxlength="100" value="${esc(s.name||'')}" placeholder="Nome do jogo"></label><label>Capa do candidato<input data-sub-file="${i}" type="file" accept="image/*"></label><label class="tier-field">Classificação do candidato<select data-sub-rank="${i}">${['','S+','S','A+','A','B+','B','C+','C','D','E','F','N'].map(v=>`<option value="${v}" ${((s.rank||'')===v)?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select></label><div class="preview-note">${s.cover?'Capa atual mantida.':'Nenhuma capa selecionada'}</div>`;host.appendChild(el)})}
 $('#addGameBtn').onclick=$('#emptyAddBtn').onclick=()=>openEditor();
 $('#closeDialog').onclick=$('#cancelDialog').onclick=()=>dialog.close();
 $('#addSubBtn').onclick=()=>{draftSubs.push({name:'',cover:null,rank:''});renderSubs()};
-$('#gameCover').onchange=async e=>{try{mainImageData=await readImage(e.target.files[0]);mainImageFallback=null;$('#mainPreview').textContent=mainImageData?'Nova capa selecionada.':'Nenhuma capa selecionada'}catch(err){showToast(err.message)}};
+$('#gameCover').onchange=e=>{const file=e.target.files[0];if(file){mainImageFallback=null;$('#mainPreview').textContent='Nova capa selecionada. Ela será enviada à nuvem ao concluir.'}};
 // Catálogo amplo: pesquisa de jogos com seleção direta para o ranking ou para uma SUB.
 const catalogRequests=new Map();
 let mainSearchTimer=null;
@@ -97,11 +116,11 @@ async function searchCatalog(query=$('#catalogQuery').value.trim(), subIndex=nul
         return;
       }
       if(subIndex!==null){
-        draftSubs[subIndex]={...draftSubs[subIndex],name:game.name,cover:image||draftSubs[subIndex].cover||null,coverFallback:game.fallback||null};
+        draftSubs[subIndex]={...draftSubs[subIndex],name:game.name,cover:image||draftSubs[subIndex].cover||null,coverFallback:game.fallback||null,coverFile:image?null:draftSubs[subIndex].coverFile};
         renderSubs();showToast(`“${game.name}” adicionado aos Candidatos.`);return;
       }
       if(editingId){
-        $('#gameName').value=game.name;mainImageData=image||mainImageData;mainImageFallback=game.fallback||null;
+        $('#gameName').value=game.name;if(image)$('#gameCover').value='';mainImageData=image||mainImageData;mainImageFallback=game.fallback||null;
         $('#mainPreview').textContent=image?'Arte do jogo selecionada.':'Este resultado não possui imagem; você pode enviar uma capa.';
         status.textContent=`“${game.name}” selecionado. Clique em Concluir para salvar.`;results.innerHTML='';
       }else{
@@ -122,9 +141,36 @@ $('#subsEditor').oninput=e=>{
   const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined){const i=+queryIndex;clearTimeout(subSearchTimers.get(i));const q=e.target.value.trim();if(q.length<2){const status=$(`[data-sub-status="${i}"]`),results=$(`[data-sub-results="${i}"]`);if(status)status.textContent='Digite pelo menos 2 letras para pesquisar.';if(results)results.innerHTML='';return}subSearchTimers.set(i,setTimeout(()=>searchCatalog(q,i),350))}
 };
 $('#subsEditor').onkeydown=e=>{const queryIndex=e.target.dataset.subQuery;if(queryIndex!==undefined&&e.key==='Enter'){e.preventDefault();const i=+queryIndex;clearTimeout(subSearchTimers.get(i));searchCatalog(e.target.value,i)}};
-$('#subsEditor').onchange=async e=>{const rankIndex=e.target.dataset.subRank;if(rankIndex!==undefined){draftSubs[+rankIndex].rank=e.target.value;return}const idx=e.target.dataset.subFile;if(idx!==undefined){try{draftSubs[+idx].cover=await readImage(e.target.files[0]);draftSubs[+idx].coverFallback=null;e.target.parentElement.nextElementSibling.textContent='Nova capa selecionada.'}catch(err){showToast(err.message)}}};
-$('#subsEditor').onclick=e=>{const idx=e.target.dataset.removeSub;if(idx!==undefined){draftSubs.splice(+idx,1);renderSubs()}};
-form.onsubmit=async e=>{e.preventDefault();const name=$('#gameName').value.trim();if(!name){showToast('Digite o nome do jogo.');return}try{const uploaded=await readImage($('#gameCover').files[0]);const game={id:editingId||uid(),name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subs:draftSubs.filter(s=>s.name.trim()).map(s=>({name:s.name.trim(),cover:s.cover||null,coverFallback:s.coverFallback||null,rank:s.rank||''}))};if(editingId){games=games.map(x=>x.id===editingId?game:x)}else games.push(game);dialog.close();render();save()}catch(err){showToast(err.message)}};
+$('#subsEditor').onchange=e=>{const rankIndex=e.target.dataset.subRank;if(rankIndex!==undefined){draftSubs[+rankIndex].rank=e.target.value;return}const idx=e.target.dataset.subFile;if(idx!==undefined&&e.target.files[0]){draftSubs[+idx].coverFile=e.target.files[0];draftSubs[+idx].coverFallback=null;e.target.parentElement.nextElementSibling.textContent='Nova capa selecionada. Será enviada à nuvem ao concluir.'}};
+$('#subsEditor').onclick=e=>{const up=e.target.closest('[data-sub-up]'),down=e.target.closest('[data-sub-down]'),remove=e.target.closest('[data-remove-sub]');if(up){const i=+up.dataset.subUp;if(i>0){[draftSubs[i-1],draftSubs[i]]=[draftSubs[i],draftSubs[i-1]];renderSubs()}return}if(down){const i=+down.dataset.subDown;if(i<draftSubs.length-1){[draftSubs[i+1],draftSubs[i]]=[draftSubs[i],draftSubs[i+1]];renderSubs()}return}if(remove){draftSubs.splice(+remove.dataset.removeSub,1);renderSubs()}};
+form.onsubmit=async e=>{
+  e.preventDefault();
+  const name=$('#gameName').value.trim();
+  if(!name){showToast('Digite o nome do jogo.');return}
+  const submitButton=form.querySelector('button[type="submit"]');
+  const originalLabel=submitButton?.textContent;
+  if(submitButton){submitButton.disabled=true;submitButton.textContent='ENVIANDO CAPAS...'}
+  try{
+    const isEditing=editingId, gameId=isEditing||uid();
+    const rank=$('#gameTier').value||'', subsLabel=$('#subsLabel').value.trim()||'Candidatos';
+    const currentCover=mainImageData, currentFallback=mainImageFallback, subs=draftSubs.map(s=>({...s}));
+    const mainFile=$('#gameCover').files[0];
+    const uploaded=mainFile?await uploadGameCover(mainFile,gameId,'main'):null;
+    const savedSubs=[];
+    for(let i=0;i<subs.length;i++){
+      const candidate=subs[i];
+      if(!candidate.name.trim())continue;
+      const candidateCover=candidate.coverFile
+        ?await uploadGameCover(candidate.coverFile,gameId,'candidate-'+i)
+        :candidate.cover||null;
+      savedSubs.push({name:candidate.name.trim(),cover:candidateCover,coverFallback:candidate.coverFile?null:(candidate.coverFallback||null),rank:candidate.rank||''});
+    }
+    const game={id:gameId,name,cover:uploaded||currentCover,coverFallback:uploaded?null:currentFallback,rank,subsLabel,subs:savedSubs};
+    if(isEditing){games=games.map(x=>x.id===isEditing?game:x)}else games.push(game);
+    dialog.close();render();save();
+  }catch(err){showToast(err.message||'Não foi possível salvar as capas. Seus dados anteriores foram mantidos.')}
+  finally{if(submitButton){submitButton.disabled=false;submitButton.textContent=originalLabel||'Concluir'}}
+};
 grid.onclick=e=>{const b=e.target.closest('button[data-action]');if(!b)return;const i=games.findIndex(g=>g.id===b.dataset.id);if(i<0)return;switch(b.dataset.action){case'edit':openEditor(games[i].id);break;case'delete':if(confirm(`Excluir "${games[i].name}" do ranking?`)){games.splice(i,1);render();save()}break;case'up':if(i>0){[games[i-1],games[i]]=[games[i],games[i-1]];render();save()}break;case'down':if(i<games.length-1){[games[i+1],games[i]]=[games[i],games[i+1]];render();save()}break}};
 $('#saveBtn').onclick=save;
 $('#rankingTitle').onblur=()=>{save()};
@@ -149,14 +195,14 @@ $('#exportBtn').onclick=async()=>{
    if(img){const r=Math.max(coverW/img.width,coverH/img.height),w=img.width*r,h=img.height*r;c.save();c.beginPath();c.rect(coverX,coverY,coverW,coverH);c.clip();c.drawImage(img,coverX+(coverW-w)/2,coverY+(coverH-h)/2,w,h);c.restore()}
    else{c.fillStyle='#888';c.font='16px Arial';c.fillText('CAPA NÃO ADICIONADA',coverX+18,coverY+70)}
    const subs=(g.subs||[]).filter(s=>s.name||s.cover), sx=coverX+coverW+17;let sy=coverY+8;
-   if(subs.length){c.fillStyle='#999';c.font='bold 12px Arial';c.fillText('CANDIDATOS',sx,sy+10);sy+=22}
+   if(subs.length){c.fillStyle='#999';c.font='bold 12px Arial';c.fillText((g.subsLabel||'Candidatos').toUpperCase(),sx,sy+10);sy+=22}
    for(const sub of subs.slice(0,3)){
      const si=sub.cover?(await loadImage(sub.cover))||(sub.coverFallback?await loadImage(sub.coverFallback):null):null;
      if(si){const w=78,h=112,r=Math.max(w/si.width,h/si.height);c.save();c.beginPath();c.rect(sx,sy,w,h);c.clip();c.drawImage(si,sx+(w-si.width*r)/2,sy+(h-si.height*r)/2,si.width*r,si.height*r);c.restore()}
      else{c.fillStyle='#292929';c.fillRect(sx,sy,78,54);c.fillStyle='#ddd';c.font='bold 13px Arial';c.fillText((sub.name||'SUB').slice(0,10),sx+5,sy+30)}
      sy+=120;
    }
-   if(subs.length>3){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(`+${subs.length-3} candidatos`,sx,sy+4)}
+   if(subs.length>3){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(`+${subs.length-3} ${(g.subsLabel||'Candidatos').toLowerCase()}`,sx,sy+4)}
    c.fillStyle='#fff';c.font='bold 19px Arial';wrapText(c,g.name,x,y+cardH-50,cardW,23);
    const names=subs.map(s=>s.name?`${s.name}${s.rank?` [${s.rank}]`:''}`:'').filter(Boolean);if(names.length){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(names.join(' · ').slice(0,55),x,y+cardH-12)}
    if(g.rank){c.fillStyle='#f0c45b';c.font='bold 13px Arial';c.fillText(`CLASSIFICAÇÃO ${g.rank}`,x,y+cardH-29)}
@@ -213,6 +259,13 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
   let authMode = 'login';
   const $auth = (id) => document.getElementById(id);
   const authScreen = $auth('authScreen');
+  const publicParams = new URLSearchParams(window.location.search);
+  const publicProfileName = publicParams.get('jogos') || publicParams.get('perfil');
+  window.gazoPublicProfileRoute = publicProfileName;
+  if (publicProfileName) {
+    document.body.classList.add('public-profile-mode');
+    authScreen.hidden = true;
+  }
   const setMessage = (message, error = false) => {
     const el = $auth('authMessage'); el.textContent = message || ''; el.classList.toggle('is-error', !!error);
   };
@@ -274,17 +327,18 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     profileMessage('Carregando perfil...');
     $auth('profileUsername').value = ''; $auth('profileDisplayName').value = ''; $auth('profileBio').value = '';
     $auth('profileAvatarFile').value = ''; $auth('profileBannerFile').value = '';
-
     savedAvatarUrl = ''; savedBannerUrl = ''; updateAvatarPreview(''); updateBannerPreview('');
     profileDialog.showModal();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) { profileMessage('Sua sessão expirou. Entre novamente.', true); return; }
-    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio, share_content').eq('id', user.id).single();
+    const { data, error } = await authClient.from('profiles').select('username, display_name, avatar_url, banner_url, bio').eq('id', user.id).single();
     if (error) { profileMessage('Não foi possível carregar seu perfil: ' + error.message, true); return; }
-    $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || '';
-    $auth('profileBio').value = data.bio || ''; $auth('profileShareContent').checked = !!data.share_content; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
+    $auth('profileUsername').value = data.username || ''; $auth('profileDisplayName').value = data.display_name || ''; const publicPageAddress = $auth('publicPageAddress'); if (publicPageAddress && data.username) { const publicUrl = window.location.origin + window.location.pathname + '?perfil=' + encodeURIComponent(data.username); publicPageAddress.href = publicUrl; publicPageAddress.textContent = publicUrl; }
+    $auth('profileBio').value = data.bio || ''; savedAvatarUrl = data.avatar_url || ''; savedBannerUrl = data.banner_url || '';
     updateAvatarPreview(savedAvatarUrl); updateBannerPreview(savedBannerUrl); profileMessage('');
   };
+
+
   $auth('closeProfileDialog').addEventListener('click', () => profileDialog.close());
   $auth('cancelProfileDialog').addEventListener('click', () => profileDialog.close());
   $auth('profileForm').addEventListener('submit', async e => {
@@ -302,8 +356,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       if (!user) throw new Error('Sua sessão expirou. Entre novamente.');
       const avatar_url = avatarFile ? await uploadProfileImage(user.id, avatarFile, 'avatar') : savedAvatarUrl;
       const banner_url = bannerFile ? await uploadProfileImage(user.id, bannerFile, 'banner') : savedBannerUrl;
-      const share_content = $auth('profileShareContent').checked;
-      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, share_content, updated_at: new Date().toISOString() }).eq('id', user.id);
+      const { error } = await authClient.from('profiles').update({ display_name, avatar_url: avatar_url || null, banner_url: banner_url || null, bio: bio || null, public_profile: true, updated_at: new Date().toISOString() }).eq('id', user.id);
       if (error) throw error;
       savedAvatarUrl = avatar_url || ''; savedBannerUrl = banner_url || '';
       const label = $auth('accountMenu')?.querySelector('.account-label'); if (label) label.textContent = display_name;
@@ -339,7 +392,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       wrap.append(avatar, label, profile, friends, logout); topActions.appendChild(wrap); refreshAccountIdentity(user);
     } else if ($auth('accountMenu')) { $auth('accountMenu').querySelector('.account-label').textContent = user.user_metadata?.username || user.email || 'Minha conta'; refreshAccountIdentity(user); }
   };
-  const showAuth = () => { document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
+  const showAuth = () => { if (window.gazoPublicProfileRoute) { document.body.classList.remove('auth-required'); authScreen.hidden = true; return; } document.body.classList.add('auth-required'); authScreen.hidden = false; const menu = $auth('accountMenu'); if (menu) menu.remove(); setMode('login'); };
   $auth('authSwitchBtn').addEventListener('click', () => setMode(authMode === 'signup' ? 'login' : 'signup'));
   $auth('forgotPasswordBtn').addEventListener('click', () => setMode('recovery'));
   $auth('resendConfirmationBtn').addEventListener('click', async () => {
@@ -396,16 +449,27 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
       setMessage(message, true);
     } finally { submit.disabled = false; }
   });
+  const refreshPublicPageLink = async user => {
+    const link = $auth('publicPageAddress');
+    if (!link || !user) return;
+    const { data } = await authClient.from('profiles').select('username').eq('id', user.id).single();
+    if (data?.username) {
+      const publicUrl = window.location.origin + window.location.pathname + '?perfil=' + encodeURIComponent(data.username);
+      link.href = publicUrl;
+      link.textContent = publicUrl;
+    }
+  };
   authClient.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY') {
       showAuth(); setMode('newpassword');
     }
     if (event === 'SIGNED_OUT') showAuth();
-    if (event === 'SIGNED_IN' && session?.user) showApp(session.user);
+    if (event === 'SIGNED_IN' && session?.user) { refreshPublicPageLink(session.user).catch(() => {}); if (publicProfileName) showAuth(); else showApp(session.user); }
   });
   authClient.auth.getSession().then(({ data, error }) => {
+    if (publicProfileName) { showAuth(); return; }
     if (error) { showAuth(); setMessage('Não foi possível verificar sua sessão. Entre novamente.', true); }
-    else if (data.session?.user) showApp(data.session.user); else showAuth();
+    else if (data.session?.user) { refreshPublicPageLink(data.session.user).catch(() => {}); showApp(data.session.user); } else showAuth();
   });
 })();
 

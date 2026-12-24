@@ -2,12 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://zueaxaktqkgdoujnhorn.supabase.co https://proxy.cors.dev https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' data: blob: https://zueaxaktqkgdoujnhorn.supabase.co https://proxy.cors.dev https://en.wikipedia.org; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111111">
   <title>GAZO GAMES</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261224-about-image-ratio-5">
 </head>
 <body class="auth-required">
 
@@ -32,7 +32,7 @@
   </section>
 
   <header class="topbar">
-    <a class="brand" href="#" aria-label="GAZO GAMES">GAZO <span>GAMES</span><small>Desenvolvido por Marcos Aurelio</small></a>
+    <div class="brand-lockup"><a class="brand" href="#" aria-label="GAZO GAMES">GAZO <span>GAMES</span><small>Desenvolvido por Marcos Aurelio</small></a><a id="publicPageAddress" class="brand-public-link" href="#" target="_blank" rel="noopener">LINK PÚBLICO: carregando...</a></div>
     <div class="top-actions">
       <button class="btn btn-ghost" id="importBtn">Importar backup</button>
       <button class="btn btn-ghost" id="backupBtn">Baixar backup</button>
@@ -105,8 +105,7 @@
       <label>Banner do perfil<input id="profileBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
       
       <label>Biografia<textarea id="profileBio" maxlength="300" rows="4" placeholder="Conte um pouco sobre você e seus jogos favoritos..."></textarea></label>
-      <label class="share-setting"><input id="profileShareContent" type="checkbox"> Compartilhar meu ranking, listas e respostas com meus amigos</label>
-      <p class="profile-note">Se desmarcado, seu conteúdo continua privado. Amigos nunca poderão editar seus dados.</p>
+      <p class="profile-note">Seu Ranking de Jogos, suas Listas e seu Sobre Você ficam visíveis para qualquer visitante, mesmo sem conta no GAZO GAMES. Somente você pode editar seu conteúdo.</p>
       <p class="profile-note">Escolha as imagens diretamente do seu computador ou celular. Até 5 MB por imagem.</p>
       <div class="dialog-actions"><button type="button" class="btn btn-ghost" id="cancelProfileDialog">Cancelar</button><button type="submit" class="btn btn-primary" id="saveProfileBtn">Salvar perfil</button></div>
       <p id="profileMessage" class="profile-message" role="status" aria-live="polite"></p>
@@ -140,9 +139,9 @@
         <input id="gameCover" type="file" accept="image/*">
       </label>
       <div id="mainPreview" class="preview-note">Nenhuma capa selecionada</div>
-      <label class="tier-field">Classificação do jogo principal<select id="gameTier"><option value="">Sem classificação</option><option value="S+">S+</option><option value="S">S</option><option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C+">C+</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option></select></label>
+      <label class="tier-field">Classificação do jogo principal<select id="gameTier"><option value="">Sem classificação</option><option value="S+">S+</option><option value="S">S</option><option value="A+">A+</option><option value="A">A</option><option value="B+">B+</option><option value="B">B</option><option value="C+">C+</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option><option value="N">N</option></select></label>
       <div class="sub-head">
-        <div><h3>Candidatos</h3><p>Adicione quantos jogos quiser.</p></div>
+        <div><h3 id="subsHeading">Candidatos</h3><p>Adicione quantos jogos quiser.</p><label class="subs-label-field">Nome desta seção<input id="subsLabel" type="text" maxlength="40" placeholder="Ex.: Jogos para zerar"></label></div>
         <button type="button" class="btn btn-small btn-ghost" id="addSubBtn">＋ Adicionar candidato</button>
       </div>
       <div id="subsEditor" class="subs-editor"></div>
@@ -155,8 +154,8 @@
   <input id="backupFile" type="file" accept="application/json,.json" hidden>
   <div id="toast" class="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha256-TsO36HseQcOxHmL/OloGa7jzXMGKnwbql+A+1YlSt4I=" crossorigin="anonymous"></script>
-  <script src="script.js?v=20261223-seguranca"></script>
-  <script src="sync.js?v=20261223-seguranca"></script>
-  <script src="social-profiles.js?v=20261223-seguranca"></script>
+  <script src="script.js?v=20261224-revisao"></script>
+  <script src="sync.js?v=20261224-revisao"></script>
+  <script src="social-profiles.js?v=20261224-revisao"></script>
 </body>
 </html>
