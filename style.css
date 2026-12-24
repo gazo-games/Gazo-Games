@@ -565,3 +565,7 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
 .tier-B{color:#fff;background:#bd6b27;border-color:#dc8b45}
 .tier-Cplus{color:#fff;background:#50545a;border-color:#747a82}
 .tier-C,.tier-D,.tier-E,.tier-F{color:#fff;background:#70503a;border-color:#947052}
+
+
+/* Rank N — Neutro: rosa claro, suave e legível. */
+.tier-N{color:#633f50;background:#f3bfd5;border-color:#df91b3}
