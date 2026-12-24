@@ -537,3 +537,20 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
 .sub-order-btn{display:grid;place-items:center;width:30px;height:30px;border:1px solid #444;border-radius:7px;background:#202020;color:#fff;font-size:17px;font-weight:900;line-height:1;cursor:pointer}
 .sub-order-btn:hover:not(:disabled){border-color:var(--red);background:rgba(228,71,71,.16)}
 .sub-order-btn:disabled{opacity:.28;cursor:not-allowed}
+
+
+/* Selos de classificação: maior leitura e paleta menos saturada. */
+.tier-badge{font-size:13px;min-width:42px;padding:5px 10px;letter-spacing:.45px;border-width:1px;border-style:solid;border-radius:7px;box-shadow:none;line-height:1.15}
+.tier-Splus{color:#f4edf9;background:#514064;border-color:#806a98}
+.tier-S{color:#fff4dc;background:#66532f;border-color:#947b4d}
+.tier-Aplus{color:#ffede2;background:#704b39;border-color:#9b7059}
+.tier-A{color:#e8f5eb;background:#315743;border-color:#527b61}
+.tier-Bplus{color:#e4f5f5;background:#31565b;border-color:#527b80}
+.tier-B{color:#e8f0fa;background:#3b5069;border-color:#607894}
+.tier-Cplus{color:#f6eaf4;background:#61475d;border-color:#896982}
+.tier-C{color:#eeedff;background:#494969;border-color:#6d6d91}
+.tier-D{color:#f7eee2;background:#62503e;border-color:#8a735b}
+.tier-E{color:#f0f0f0;background:#505050;border-color:#777}
+.tier-F{color:#fbeaec;background:#633e45;border-color:#8e5c65}
+.candidate-name .tier-badge{font-size:11px;min-width:34px;padding:4px 8px}
+.list-item .tier-badge{font-size:12px;min-width:38px;padding:4px 8px}
