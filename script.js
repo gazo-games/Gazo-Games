@@ -39,7 +39,7 @@ function render(){
       ? `<img class="sub-thumb" src="${s.cover}" data-fallback="${esc(s.coverFallback||'')}" title="${esc(s.name||'Candidato')}" alt="Capa de ${esc(s.name||'Candidato')}">`
       : `<div class="sub-no-cover" title="${esc(s.name||'Candidato')}">${esc((s.name||'Candidato').slice(0,2).toUpperCase())}</div>`).join('');
     const candidateNames=subs.map(s=>`<span class="candidate-name">${esc(s.name||'Jogo sem nome')}${tierBadge(s.rank||'')}</span>`).join('');
-    card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${g.cover}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas dos candidatos"><span class="sub-side-label">CANDIDATOS</span>${subVisuals}${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}${subs.length?`<div class="sub-label">CANDIDATOS</div><div class="sub-names">${candidateNames}</div>`:''}<div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${g.id}">Editar</button><button class="icon-btn" data-action="up" data-id="${g.id}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${g.id}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${g.id}">Excluir</button></div>`;
+    card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${g.cover}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas da seção"><span class="sub-side-label">${esc(g.subsLabel||'Candidatos')}</span>${subVisuals}${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}${subs.length?`<div class="sub-label">${esc(g.subsLabel||'Candidatos')}</div><div class="sub-names">${candidateNames}</div>`:''}<div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${g.id}">Editar</button><button class="icon-btn" data-action="up" data-id="${g.id}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${g.id}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${g.id}">Excluir</button></div>`;
     card.querySelectorAll('img[data-fallback]').forEach(img=>img.addEventListener('error',()=>{const fallback=img.dataset.fallback;if(fallback&&img.src!==fallback){img.src=fallback}else if(img.classList.contains('main-cover')){const ph=document.createElement('div');ph.className='cover-placeholder';ph.innerHTML='CAPA NÃO<br>ADICIONADA';img.replaceWith(ph)}else if(img.classList.contains('sub-thumb')){const ph=document.createElement('div');ph.className='sub-no-cover';ph.textContent='JOGO';img.replaceWith(ph)}else img.remove()}));
     grid.appendChild(card);
   });
@@ -49,6 +49,9 @@ function openEditor(id=null){
   $('#dialogTitle').textContent=g?'Editar jogo':'Adicionar jogo';$('#gameName').value=g?.name||'';$('#gameCover').value='';$('#catalogQuery').value='';$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Ou pule a pesquisa e preencha os dados manualmente abaixo.';mainImageData=g?.cover||null;mainImageFallback=g?.coverFallback||null;
   $('#mainPreview').textContent=mainImageData?'Capa atual mantida. Escolha outra imagem para substituir.':'Nenhuma capa selecionada';
   $('#gameTier').value=g?.rank||'';
+  $('#subsLabel').value=g?.subsLabel||'Candidatos';
+  $('#subsHeading').textContent=$('#subsLabel').value;
+  $('#subsLabel').oninput=()=>$('#subsHeading').textContent=$('#subsLabel').value.trim()||'Nome da seção';
   draftSubs=(g?.subs||[]).map(s=>({...s}));renderSubs();dialog.showModal();
 }
 function renderSubs(){const host=$('#subsEditor');host.innerHTML='';draftSubs.forEach((s,i)=>{const el=document.createElement('div');el.className='sub-editor';el.innerHTML=`<div class="sub-editor-top"><strong>CANDIDATO ${i+1}</strong><div class="sub-editor-controls"><button type="button" class="sub-order-btn" data-sub-up="${i}" ${i===0?"disabled":""} aria-label="Mover candidato para cima" title="Subir">↑</button><button type="button" class="sub-order-btn" data-sub-down="${i}" ${i===draftSubs.length-1?"disabled":""} aria-label="Mover candidato para baixo" title="Descer">↓</button><button type="button" class="sub-remove" data-remove-sub="${i}">Remover</button></div></div><div class="sub-catalog"><strong>CATÁLOGO AMPLO</strong><input class="sub-catalog-query" data-sub-query="${i}" type="search" autocomplete="off" placeholder="Pesquisar jogo para este candidato..."><div class="sub-catalog-status" data-sub-status="${i}">Pesquise e selecione um resultado ou preencha manualmente.</div><div class="sub-catalog-results" data-sub-results="${i}"></div></div><label>Nome do candidato<input data-sub-name="${i}" maxlength="100" value="${esc(s.name||'')}" placeholder="Nome do jogo"></label><label>Capa do candidato<input data-sub-file="${i}" type="file" accept="image/*"></label><label class="tier-field">Classificação do candidato<select data-sub-rank="${i}">${['','S+','S','A+','A','B+','B','C+','C','D','E','F'].map(v=>`<option value="${v}" ${((s.rank||'')===v)?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select></label><div class="preview-note">${s.cover?'Capa atual mantida.':'Nenhuma capa selecionada'}</div>`;host.appendChild(el)})}
@@ -160,7 +163,7 @@ form.onsubmit=async e=>{
         :candidate.cover||null;
       savedSubs.push({name:candidate.name.trim(),cover:candidateCover,coverFallback:candidate.coverFile?null:(candidate.coverFallback||null),rank:candidate.rank||''});
     }
-    const game={id:gameId,name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subs:savedSubs};
+    const game={id:gameId,name,cover:uploaded||mainImageData,coverFallback:uploaded?null:mainImageFallback,rank:$('#gameTier').value||'',subsLabel:($('#subsLabel').value.trim()||'Candidatos'),subs:savedSubs};
     if(editingId){games=games.map(x=>x.id===editingId?game:x)}else games.push(game);
     dialog.close();render();save();
   }catch(err){showToast(err.message||'Não foi possível salvar as capas. Seus dados anteriores foram mantidos.')}
@@ -190,14 +193,14 @@ $('#exportBtn').onclick=async()=>{
    if(img){const r=Math.max(coverW/img.width,coverH/img.height),w=img.width*r,h=img.height*r;c.save();c.beginPath();c.rect(coverX,coverY,coverW,coverH);c.clip();c.drawImage(img,coverX+(coverW-w)/2,coverY+(coverH-h)/2,w,h);c.restore()}
    else{c.fillStyle='#888';c.font='16px Arial';c.fillText('CAPA NÃO ADICIONADA',coverX+18,coverY+70)}
    const subs=(g.subs||[]).filter(s=>s.name||s.cover), sx=coverX+coverW+17;let sy=coverY+8;
-   if(subs.length){c.fillStyle='#999';c.font='bold 12px Arial';c.fillText('CANDIDATOS',sx,sy+10);sy+=22}
+   if(subs.length){c.fillStyle='#999';c.font='bold 12px Arial';c.fillText((g.subsLabel||'Candidatos').toUpperCase(),sx,sy+10);sy+=22}
    for(const sub of subs.slice(0,3)){
      const si=sub.cover?(await loadImage(sub.cover))||(sub.coverFallback?await loadImage(sub.coverFallback):null):null;
      if(si){const w=78,h=112,r=Math.max(w/si.width,h/si.height);c.save();c.beginPath();c.rect(sx,sy,w,h);c.clip();c.drawImage(si,sx+(w-si.width*r)/2,sy+(h-si.height*r)/2,si.width*r,si.height*r);c.restore()}
      else{c.fillStyle='#292929';c.fillRect(sx,sy,78,54);c.fillStyle='#ddd';c.font='bold 13px Arial';c.fillText((sub.name||'SUB').slice(0,10),sx+5,sy+30)}
      sy+=120;
    }
-   if(subs.length>3){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(`+${subs.length-3} candidatos`,sx,sy+4)}
+   if(subs.length>3){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(`+${subs.length-3} ${(g.subsLabel||'Candidatos').toLowerCase()}`,sx,sy+4)}
    c.fillStyle='#fff';c.font='bold 19px Arial';wrapText(c,g.name,x,y+cardH-50,cardW,23);
    const names=subs.map(s=>s.name?`${s.name}${s.rank?` [${s.rank}]`:''}`:'').filter(Boolean);if(names.length){c.fillStyle='#aaa';c.font='12px Arial';c.fillText(names.join(' · ').slice(0,55),x,y+cardH-12)}
    if(g.rank){c.fillStyle='#f0c45b';c.font='bold 13px Arial';c.fillText(`CLASSIFICAÇÃO ${g.rank}`,x,y+cardH-29)}
