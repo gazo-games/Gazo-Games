@@ -597,3 +597,21 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
 @media (max-width: 440px) {
   .about-grid { grid-template-columns: 1fr !important; }
 }
+
+
+/* Sobre Você: preservar a proporção original das imagens verticais 2:3. */
+.about-card .about-image {
+  display:block;
+  width:100%;
+  height:auto !important;
+  max-height:none !important;
+  aspect-ratio:2 / 3;
+  object-fit:contain !important;
+  object-position:center;
+  background:#101010;
+}
+.about-card .about-image-drop:has(.about-image) {
+  min-height:0;
+  height:auto;
+  overflow:visible;
+}
