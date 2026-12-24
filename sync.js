@@ -6,6 +6,12 @@
   let applyingCloud = false;
   let saveTimer = null;
   let lastUserId = null;
+  // Serializa envios para impedir que gravações concorrentes sobrescrevam uma versão mais nova do ranking.
+  let pushQueue = Promise.resolve();
+  const queuePushCloud = userId => {
+    pushQueue = pushQueue.catch(() => {}).then(() => pushCloudNow(userId));
+    return pushQueue;
+  };
   const revisionKey = userId => `gazo-sync-revision-${userId}`;
 
   const readLocal = () => {
@@ -22,7 +28,7 @@
     if (el) { el.textContent = message; el.classList.add('show'); }
   };
 
-  async function pushCloud(userId) {
+  async function pushCloudNow(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
     const local = readLocal();
     // Ranking, Listas e Sobre Você fazem parte da página pública do jogador.
@@ -89,7 +95,7 @@
     const local = readLocal();
     if (!data || data.length === 0) {
       lastUserId = user.id;
-      await pushCloud(user.id); // Migra os dados que já existirem neste navegador.
+      await queuePushCloud(user.id); // Migra os dados que já existirem neste navegador.
       return local;
     }
     const remoteRevision = Math.max(...data.map(row => Date.parse(row.updated_at || '') || 0));
@@ -103,7 +109,7 @@
     // de aparelhos que ainda não tinham marcador de revisão.
     if ((localRevision > remoteRevision) || hasLegacyLocalData) {
       lastUserId = user.id;
-      await pushCloud(user.id);
+      await queuePushCloud(user.id);
       return local;
     }
     const merged = { ...local };
@@ -148,7 +154,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
       const { data: { user } } = await client.auth.getUser();
-      if (user) { lastUserId = user.id; await pushCloud(user.id); }
+      if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
     }, 900);
   };
 
@@ -158,13 +164,13 @@
     clearTimeout(explicitSaveTimer);
     explicitSaveTimer = setTimeout(async () => {
       const { data: { user } } = await client.auth.getUser();
-      if (user) { lastUserId = user.id; await pushCloud(user.id); }
+      if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
     }, 500);
   });
 
   window.addEventListener('gazo:sharing-changed', async () => {
     const { data: { user } } = await client.auth.getUser();
-    if (user) { lastUserId = user.id; await pushCloud(user.id); }
+    if (user) { lastUserId = user.id; await queuePushCloud(user.id); }
   });
 
   // Ao voltar para a aba, busca alterações feitas em outro dispositivo.
