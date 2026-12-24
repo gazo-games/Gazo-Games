@@ -569,3 +569,16 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
 
 /* Rank N — Neutro: rosa claro, suave e legível. */
 .tier-N{color:#633f50;background:#f3bfd5;border-color:#df91b3}
+
+
+/* Sobre Você: fichas com a mesma largura responsiva dos cartões do Ranking de Jogos. */
+.about-grid{
+  grid-template-columns:repeat(auto-fit,minmax(clamp(220px,20vw,420px),1fr));
+  gap:clamp(18px,2vw,36px);
+}
+@media(max-width:950px){
+  .about-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+}
+@media(max-width:560px){
+  .about-grid{grid-template-columns:1fr;gap:18px;}
+}
