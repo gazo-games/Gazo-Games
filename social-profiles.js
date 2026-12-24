@@ -7,7 +7,7 @@
   const dialog = $('friendProfileDialog');
   const questions = ['Paixão recente','Franquia favorita','Melhor trilha sonora','Protagonista favorito','Coadjuvante favorito','Antagonista favorito','Melhor história','Melhor gameplay','Não jogou, mas gostaria','Você ama, todos odeiam','Você odeia, todos amam','Melhor arte/visual','Maior surpresa','Maior decepção','Jogo da infância','Jogo relaxante','Jogo estressante','Sempre joga de novo'];
   const empty = message => '<div class="friend-empty-state"><span>✦</span><h3>'+safe(message)+'</h3></div>';
-  const tier = value => value ? '<span class="tier-badge">'+safe(value)+'</span>' : '';
+  const tier = value => { const classes = {'S+':'tier-Splus','S':'tier-S','A+':'tier-Aplus','A':'tier-A','B+':'tier-Bplus','B':'tier-B','C+':'tier-Cplus','C':'tier-C','D':'tier-D','E':'tier-E','F':'tier-F'}; return value ? '<span class="tier-badge '+(classes[value]||'')+'">'+safe(value)+'</span>' : ''; };
   const cover = (src, fallback, cls, alt) => src
     ? '<img class="'+cls+'" src="'+safe(src)+'" data-fallback="'+safe(fallback||'')+'" alt="'+safe(alt||'')+'">'
     : '<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>';
