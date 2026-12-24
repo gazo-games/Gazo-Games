@@ -28,9 +28,46 @@
     if (el) { el.textContent = message; el.classList.add('show'); }
   };
 
+  // Converte capas coladas/selecionadas como data URI em arquivos no Storage.
+  // O banco recebe apenas URLs leves, nunca megabytes de base64 dentro do JSON.
+  async function externalizeEmbeddedImages(value, userId, cache = new Map()) {
+    if (typeof value === 'string' && /^data:image\/[a-zA-Z0-9.+-]+;base64,/.test(value)) {
+      if (cache.has(value)) return cache.get(value);
+      const response = await fetch(value);
+      const blob = await response.blob();
+      const mime = blob.type || 'image/jpeg';
+      const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : mime.includes('gif') ? 'gif' : 'jpg';
+      const path = userId + '/synced-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9) + '.' + ext;
+      const { data, error } = await client.storage.from('game-covers').upload(path, blob, { contentType: mime, cacheControl: '31536000', upsert: false });
+      if (error || !data?.path) throw new Error('Não consegui guardar uma das imagens na nuvem: ' + (error?.message || 'falha no envio'));
+      const { data: publicData } = client.storage.from('game-covers').getPublicUrl(data.path);
+      if (!publicData?.publicUrl) throw new Error('A imagem foi enviada, mas não consegui gerar seu endereço.');
+      cache.set(value, publicData.publicUrl);
+      return publicData.publicUrl;
+    }
+    if (Array.isArray(value)) return Promise.all(value.map(item => externalizeEmbeddedImages(item, userId, cache)));
+    if (value && typeof value === 'object') {
+      const entries = await Promise.all(Object.entries(value).map(async ([key, item]) => [key, await externalizeEmbeddedImages(item, userId, cache)]));
+      return Object.fromEntries(entries);
+    }
+    return value;
+  }
+
   async function pushCloudNow(userId) {
     if (!userId || applyingCloud || userId !== lastUserId) return;
-    const local = readLocal();
+    let local = readLocal();
+    try {
+      const compacted = await externalizeEmbeddedImages(local, userId);
+      if (JSON.stringify(compacted) !== JSON.stringify(local)) {
+        local = compacted;
+        writeLocal(local);
+        toast('Capas otimizadas e guardadas na nuvem.');
+      }
+    } catch (imageError) {
+      console.error('GAZO image sync:', imageError);
+      toast(imageError.message || 'Não foi possível guardar as capas. Mantive os dados atuais.');
+      return;
+    }
     // Ranking, Listas e Sobre Você fazem parte da página pública do jogador.
     const visibilityFor = () => 'public';
     const rows = [
