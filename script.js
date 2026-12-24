@@ -544,6 +544,7 @@ const originalSubmit=form.onsubmit;form.onsubmit=async e=>{if(games.length>=100&
     try{
       const {data:{user}}=await client.auth.getUser();if(!user)throw new Error('Sua sessão expirou. Entre novamente.');
       const target=btn.dataset.friendAdd;
+      if(target===user.id)throw new Error('Você não pode adicionar a si mesmo.');
       const {data:existing,error:checkError}=await client.from('friendships').select('id,status').or(`and(requester_id.eq.${user.id},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${user.id})`).limit(1);
       if(checkError)throw checkError;
       if(existing?.[0]?.status==='accepted')throw new Error('Vocês já são amigos.');
