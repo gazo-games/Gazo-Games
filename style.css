@@ -615,3 +615,50 @@ body.public-profile-mode #authScreen[hidden] { display:none !important; }
   height:auto;
   overflow:visible;
 }
+
+
+/* GAZO 3.0 — visualização compacta opcional do ranking */
+.ranking-toolbar{gap:14px;flex-wrap:wrap}
+.ranking-view-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ranking-view-controls label{margin:0;color:#aaa;font-size:12px;font-weight:700}
+.ranking-view-controls label.is-disabled{opacity:.4}
+.ranking-view-controls select{min-width:88px;padding:8px 10px;border:1px solid #414141;border-radius:7px;background:#1c1c1c;color:#f5f5f5;font:inherit;font-size:13px}
+.ranking-view-controls select:disabled{opacity:.45;cursor:not-allowed}
+.games-grid.is-compact{grid-template-columns:repeat(var(--compact-columns,8),minmax(0,1fr)) !important;gap:20px 12px !important;align-items:start}
+.games-grid.is-compact .game-card{min-width:0}
+.games-grid.is-compact .game-layout{display:flex;flex-direction:column;align-items:center;gap:7px}
+.games-grid.is-compact .rank{font-size:16px;letter-spacing:0;line-height:1.1}
+.games-grid.is-compact .rank span{display:inline;margin-right:4px;font-size:9px;letter-spacing:.5px}
+.games-grid.is-compact .cover-wrap{width:100%;max-width:112px;aspect-ratio:2/3;align-self:center}
+.games-grid.is-compact .sub-stack{display:none}
+.games-grid.is-compact .game-title{margin:7px 0 4px;font-size:12px;line-height:1.3;text-align:center;overflow-wrap:anywhere}
+.games-grid.is-compact>.game-card>.tier-badge{display:table;margin:4px auto 0}
+.games-grid.is-compact .sub-label,.games-grid.is-compact .sub-names{font-size:10px;text-align:center}
+.games-grid.is-compact .card-actions{justify-content:center;gap:3px;margin-top:7px;flex-wrap:wrap}
+.games-grid.is-compact .card-actions .icon-btn{padding:4px 5px;font-size:9px}
+@media(max-width:1100px){.games-grid.is-compact{grid-template-columns:repeat(min(6,var(--compact-columns,6)),minmax(0,1fr)) !important}}
+@media(max-width:760px){.games-grid.is-compact{grid-template-columns:repeat(min(4,var(--compact-columns,4)),minmax(0,1fr)) !important;gap:18px 9px !important}}
+@media(max-width:480px){.games-grid.is-compact{grid-template-columns:repeat(min(3,var(--compact-columns,3)),minmax(0,1fr)) !important;gap:16px 8px !important}.games-grid.is-compact .game-title{font-size:11px}.ranking-toolbar{align-items:flex-start}.ranking-view-controls{width:100%}}
+
+/* Tipografia geral: reforço de leitura sem alterar a identidade visual. */
+body{font-size:16px}
+.eyebrow{font-size:11px}
+.subtitle,.page-heading>p:last-child,.about-hero>p:last-child{font-size:15px}
+.toolbar,.hint{font-size:13px}
+.tab-btn,.theme-toggle{font-size:13px}
+.btn{font-size:13px}
+.game-title{font-size:15px}
+.sub-label{font-size:11px}
+.sub-names{font-size:12px}
+.icon-btn{font-size:12px}
+.list-item strong{font-size:13px}
+.custom-list-head h2{font-size:22px}
+.about-card h3{font-size:14px}
+.auth-form label,label{font-size:13px}
+.profile-note{font-size:12px}
+@media(max-width:560px){
+  .tab-btn,.theme-toggle{font-size:12px}
+  .btn{font-size:12px}
+  .game-title{font-size:14px}
+  .ranking-view-controls label{font-size:12px}
+}
