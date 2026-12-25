@@ -834,6 +834,95 @@ body.public-profile-mode .public-games-page .main-game-heading{gap:6px;margin-bo
 body.public-profile-mode .public-games-page .main-game-heading .game-title{text-align:center}
 .friend-view-page .friend-game-card .main-game-heading{margin-bottom:10px}
 
+/* MODO DETALHADO — capas principais no tamanho normal e candidatos em 76x108. */
+.games-grid:not(.is-compact) .game-layout,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout{
+  grid-template-columns:38px minmax(0,1fr) minmax(145px,180px) !important;
+  column-gap:12px !important;
+  align-items:center !important;
+}
+.games-grid:not(.is-compact) .game-layout>.sub-stack,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout>.sub-stack{
+  min-width:0 !important;
+  width:100% !important;
+  max-width:none !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:7px !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidates,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidates{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:8px !important;
+  width:100% !important;
+  margin:0 !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate{
+  display:grid !important;
+  grid-template-columns:76px minmax(0,1fr) !important;
+  grid-template-rows:108px !important;
+  column-gap:8px !important;
+  align-items:center !important;
+  min-width:0 !important;
+  max-width:none !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-thumb,
+.games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-no-cover,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-thumb,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-no-cover{
+  grid-column:1 !important;
+  grid-row:1 !important;
+  width:76px !important;
+  height:108px !important;
+  min-height:108px !important;
+  max-width:76px !important;
+  object-fit:cover !important;
+  position:static !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate-meta,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate-meta{
+  grid-column:2 !important;
+  grid-row:1 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  justify-content:center !important;
+  gap:5px !important;
+  min-width:0 !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate-name,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate-name{
+  display:block !important;
+  max-width:100% !important;
+  text-align:left !important;
+  overflow-wrap:anywhere !important;
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate-rank,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout .compact-candidate-rank{
+  display:inline-flex !important;
+  align-self:flex-start !important;
+  position:static !important;
+  margin:0 !important;
+}
+@media(max-width:950px){
+  .games-grid:not(.is-compact) .game-layout,
+  body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout{
+    grid-template-columns:32px minmax(0,1fr) minmax(145px,180px) !important;
+    column-gap:9px !important;
+  }
+}
+@media(max-width:560px){
+  .games-grid:not(.is-compact) .game-layout,
+  body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout{
+    grid-template-columns:38px minmax(0,1fr) minmax(145px,180px) !important;
+    column-gap:8px !important;
+  }
+}
+
 /* MODO COMPACTO — mantém candidatos com mini capa, nome e rank abaixo. */
 .games-grid.is-compact .game-layout .compact-candidate-meta,
 body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate-meta{
