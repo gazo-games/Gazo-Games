@@ -71,7 +71,7 @@
     // Ranking, Listas e Sobre Você fazem parte da página pública do jogador.
     const visibilityFor = () => 'public';
     const rows = [
-      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747' }, visibility: visibilityFor('ranking') },
+      { user_id: userId, content_type: 'ranking', payload: { title: local.title || 'Meu ranking de games', games: Array.isArray(local.games) ? local.games : [], theme: local.theme || localStorage.getItem(window.gazoThemeKey || 'gazoTheme') || '#e44747', rankingViewMode: local.rankingViewMode === 'compact' ? 'compact' : 'detailed', rankingColumns: [4,5,6,8,10].includes(Number(local.rankingColumns)) ? Number(local.rankingColumns) : 8 }, visibility: visibilityFor('ranking') },
       { user_id: userId, content_type: 'lists', payload: { customLists: Array.isArray(local.customLists) ? local.customLists : [] }, visibility: visibilityFor('lists') },
       { user_id: userId, content_type: 'about', payload: { aboutAnswers: local.aboutAnswers && typeof local.aboutAnswers === 'object' ? local.aboutAnswers : {}, aboutQuestions: Array.isArray(local.aboutQuestions) ? local.aboutQuestions : [] }, visibility: visibilityFor('about') }
     ];
@@ -154,6 +154,8 @@
       if (row.content_type === 'ranking') {
         if (typeof row.payload?.title === 'string') merged.title = row.payload.title;
         if (Array.isArray(row.payload?.games)) merged.games = row.payload.games;
+        if (row.payload?.rankingViewMode === 'compact' || row.payload?.rankingViewMode === 'detailed') merged.rankingViewMode = row.payload.rankingViewMode;
+        if ([4,5,6,8,10].includes(Number(row.payload?.rankingColumns))) merged.rankingColumns = Number(row.payload.rankingColumns);
       }
       if (row.content_type === 'lists' && Array.isArray(row.payload?.customLists)) merged.customLists = row.payload.customLists;
       if (row.content_type === 'about' && row.payload?.aboutAnswers && typeof row.payload.aboutAnswers === 'object') { merged.aboutAnswers = row.payload.aboutAnswers; if (Array.isArray(row.payload.aboutQuestions) && row.payload.aboutQuestions.length) merged.aboutQuestions = row.payload.aboutQuestions; }
