@@ -908,3 +908,8 @@ body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout 
  .games-grid.is-list-view .sub-label{grid-row:3}
  .games-grid.is-list-view .sub-names{grid-row:4}
 }
+
+
+/* Perfil público: duas colunas por padrão e seletor por perfil de 2 a 10 jogos por linha. */
+body.public-profile-mode .public-games-page .games-grid,
+body.public-profile-mode .public-games-page .games-grid.is-compact{grid-template-columns:repeat(var(--compact-columns,2),minmax(0,1fr)) !important;}
