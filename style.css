@@ -677,3 +677,13 @@ body.public-profile-mode .public-games-page .games-grid.is-compact .game-title{f
 @media(max-width:1100px){body.public-profile-mode .public-games-page .games-grid.is-compact{grid-template-columns:repeat(6,minmax(0,1fr)) !important}}
 @media(max-width:760px){body.public-profile-mode .public-games-page .games-grid.is-compact{grid-template-columns:repeat(4,minmax(0,1fr)) !important}}
 @media(max-width:480px){body.public-profile-mode .public-games-page .games-grid.is-compact{grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
+
+/* Controles de visualização do ranking público: abre sempre no formato normal. */
+body.public-profile-mode .public-ranking-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+body.public-profile-mode .public-ranking-tools>span{color:#aaa;font-size:12px}
+body.public-profile-mode .public-ranking-tools label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+body.public-profile-mode .public-ranking-tools select,
+body.public-profile-mode .public-compact-toggle{padding:8px 11px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font:inherit;font-size:12px}
+body.public-profile-mode .public-compact-toggle{border-color:var(--red);cursor:pointer;font-weight:700}
+body.public-profile-mode .public-compact-toggle:hover{background:var(--red);color:white}
+@media(max-width:560px){body.public-profile-mode .public-ranking-tools{justify-content:flex-start;width:100%}}
