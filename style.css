@@ -904,3 +904,20 @@ body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-l
   min-width:0;
   max-width:none;
 }
+
+
+/* Restaura o tamanho original das capas dos acoplados no modo detalhado (compacto permanece pequeno). */
+.games-grid:not(.is-compact) .game-layout .compact-candidate{
+  grid-template-columns:76px minmax(0,1fr);
+}
+.games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-thumb,
+.games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-no-cover{
+  width:76px;
+  height:108px;
+  min-height:108px;
+}
+@media(max-width:950px){
+  .games-grid:not(.is-compact) .game-layout .compact-candidate{grid-template-columns:76px minmax(0,1fr)}
+  .games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-thumb,
+  .games-grid:not(.is-compact) .game-layout .compact-candidate>.sub-no-cover{width:76px;height:108px;min-height:108px}
+}
