@@ -687,3 +687,120 @@ body.public-profile-mode .public-compact-toggle{padding:8px 11px;border:1px soli
 body.public-profile-mode .public-compact-toggle{border-color:var(--red);cursor:pointer;font-weight:700}
 body.public-profile-mode .public-compact-toggle:hover{background:var(--red);color:white}
 @media(max-width:560px){body.public-profile-mode .public-ranking-tools{justify-content:flex-start;width:100%}}
+
+
+/* GAZO — candidatos visíveis também no modo compacto */
+.games-grid.is-compact .sub-stack{
+  display:flex !important;
+  position:static;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  margin-top:5px;
+}
+.games-grid.is-compact .sub-stack .sub-side-label{
+  flex:0 0 100%;
+  text-align:center;
+  font-size:11px;
+  letter-spacing:.7px;
+}
+.games-grid.is-compact .sub-stack .sub-thumb{
+  display:block;
+  width:34px;
+  height:47px;
+  min-width:0;
+  border:1px solid #eee;
+  border-radius:4px;
+  object-fit:cover;
+}
+.games-grid.is-compact .sub-stack .sub-no-cover{
+  display:flex;
+  width:34px;
+  min-height:34px;
+  height:auto;
+  padding:4px;
+  font-size:10px;
+  border-radius:4px;
+}
+.games-grid.is-compact .sub-stack .sub-count{
+  font-size:11px;
+  padding:3px 5px;
+}
+.games-grid.is-compact .sub-label,
+.games-grid.is-compact .sub-names{
+  font-size:11px;
+  line-height:1.4;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .sub-stack{
+  display:flex !important;
+  position:static;
+  width:100%;
+  max-width:100%;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  margin-top:5px;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .sub-stack .sub-side-label{
+  flex:0 0 100%;
+  text-align:center;
+  font-size:11px;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .sub-stack .sub-thumb{
+  display:block;
+  width:34px;
+  height:47px;
+  border:1px solid #eee;
+  border-radius:4px;
+  object-fit:cover;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .sub-stack .sub-no-cover{
+  display:flex;
+  width:34px;
+  min-height:34px;
+  padding:4px;
+  font-size:10px;
+}
+
+/* Segunda ampliação geral de tipografia para leitura confortável. */
+body{font-size:17px}
+body p{font-size:15px}
+body small{font-size:13px}
+.eyebrow{font-size:12px}
+.subtitle,.page-heading>p:last-child,.about-hero>p:last-child{font-size:16px}
+.toolbar,.hint{font-size:14px}
+.tab-btn,.theme-toggle{font-size:15px}
+.btn{font-size:14px}
+.game-title{font-size:17px;line-height:1.4}
+.sub-label{font-size:12px}
+.sub-names{font-size:13px;line-height:1.55}
+.icon-btn{font-size:13px}
+.list-item strong{font-size:14px}
+.custom-list-head h2{font-size:24px}
+.about-card h3{font-size:16px}
+.auth-form label,label{font-size:14px}
+.profile-note{font-size:13px}
+.catalog-heading h3{font-size:16px}
+.catalog-heading p,.catalog-status{font-size:13px}
+.catalog-result-copy strong{font-size:13px}
+.catalog-result-copy small{font-size:11px}
+.friend-profile-tabs .tab-btn{font-size:14px}
+.public-games-heading h1,.profile-section-heading h1{font-size:clamp(25px,3vw,34px)}
+.public-games-heading p,.profile-section-heading p{font-size:15px}
+.profile-stat strong{font-size:25px}
+.profile-stat span{font-size:13px}
+.tier-stat{font-size:13px}
+@media(max-width:560px){
+  .tab-btn,.theme-toggle{font-size:14px}
+  .btn{font-size:13px}
+  .game-title{font-size:15px}
+  .ranking-view-controls label{font-size:13px}
+  .public-games-heading h1,.profile-section-heading h1{font-size:25px}
+}
