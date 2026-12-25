@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const grid = $('#gamesGrid'), dialog = $('#gameDialog'), form = $('#gameForm');
 let games = [], editingId = null, draftSubs = [], mainImageData = null, mainImageFallback = null, toastTimer;
-let rankingViewMode = 'detailed', rankingColumns = 8;
+let rankingViewMode = 'detailed', rankingColumns = 8, editMode = false, listViewMode = false;
 
 function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
@@ -40,6 +40,11 @@ function tierSelect(value='',attrs=''){return `<select ${attrs}>${['','S+','S','
 function render(){
   grid.innerHTML='';$('#gameCount').textContent=`${games.length} ${games.length===1?'jogo':'jogos'} no ranking`;
   grid.classList.toggle('is-compact',rankingViewMode==='compact');
+  grid.classList.toggle('is-editing',editMode);
+  grid.classList.toggle('is-list-view',listViewMode);
+  const editToggle=$('#rankingEditMode'),listToggle=$('#rankingListView');
+  if(editToggle){editToggle.textContent=editMode?'Concluir edição':'Editar';editToggle.setAttribute('aria-pressed',String(editMode));}
+  if(listToggle){listToggle.setAttribute('aria-pressed',String(listViewMode));listToggle.textContent=listViewMode?'Visualização em grade':'Visualização em lista';}
   grid.style.setProperty('--compact-columns',String(rankingColumns));
   const modeControl=$('#rankingViewMode'),columnControl=$('#rankingColumns'),columnLabel=$('#rankingColumnsLabel');
   if(modeControl)modeControl.value=rankingViewMode;
@@ -66,6 +71,8 @@ function render(){
 }
 $('#rankingViewMode').addEventListener('change',e=>{rankingViewMode=e.target.value==='compact'?'compact':'detailed';render();save()});
 $('#rankingColumns').addEventListener('change',e=>{const value=Number(e.target.value);rankingColumns=[4,5,6,8,10].includes(value)?value:8;render();save()});
+$('#rankingEditMode').addEventListener('click',()=>{editMode=!editMode;render()});
+$('#rankingListView').addEventListener('click',()=>{listViewMode=!listViewMode;render()});
 function openEditor(id=null){
   editingId=id;const g=id?games.find(x=>x.id===id):null;
   $('#dialogTitle').textContent=g?'Editar jogo':'Adicionar jogo';$('#gameName').value=g?.name||'';$('#gameCover').value='';$('#catalogQuery').value='';$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Ou pule a pesquisa e preencha os dados manualmente abaixo.';mainImageData=g?.cover||null;mainImageFallback=g?.coverFallback||null;
