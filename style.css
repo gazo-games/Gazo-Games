@@ -881,3 +881,26 @@ body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-l
 @media(max-width:560px){
  .games-grid:not(.is-compact) .game-layout{grid-template-columns:38px minmax(0,1fr) minmax(62px,82px);column-gap:8px}
 }
+
+
+/* CORREÇÃO: no modo detalhado, manter as capas dos candidatos ao lado da capa principal. */
+.games-grid:not(.is-compact) .game-layout>.sub-stack .compact-candidates,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout>.sub-stack .compact-candidates{
+  display:flex !important;
+  flex-direction:column;
+  align-items:stretch;
+  gap:7px;
+  width:100%;
+  margin:0;
+}
+.games-grid:not(.is-compact) .game-layout>.sub-stack .compact-candidate,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout>.sub-stack .compact-candidate{
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  column-gap:5px;
+  row-gap:3px;
+  align-items:center;
+  min-width:0;
+  max-width:none;
+}
