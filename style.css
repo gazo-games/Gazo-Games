@@ -982,3 +982,42 @@ body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-l
 @media(max-width:560px){
   .games-grid:not(.is-compact) .game-layout{grid-template-columns:38px minmax(0,1fr) minmax(145px,180px) !important}
 }
+
+
+/* Restaura o modo compacto: mini capa, nome e rank abaixo, sem alterar o detalhado. */
+.games-grid.is-compact .game-layout .compact-candidate-meta,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate-meta{
+  display:contents !important;
+}
+.games-grid.is-compact .game-layout .compact-candidate,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:3px !important;
+  min-width:30px !important;
+  max-width:48px !important;
+}
+.games-grid.is-compact .game-layout .compact-candidate>.sub-thumb,
+.games-grid.is-compact .game-layout .compact-candidate>.sub-no-cover,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate>.sub-thumb,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate>.sub-no-cover{
+  width:32px !important;
+  height:44px !important;
+  min-height:44px !important;
+  max-width:32px !important;
+}
+.games-grid.is-compact .game-layout .compact-candidate-name,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate-name{
+  display:block !important;
+  max-width:48px !important;
+  font-size:9px !important;
+  text-align:center !important;
+}
+.games-grid.is-compact .game-layout .compact-candidate-rank,
+body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout .compact-candidate-rank{
+  display:inline-flex !important;
+  align-self:center !important;
+  margin:0 !important;
+}
