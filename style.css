@@ -815,3 +815,9 @@ body small{font-size:13px}
 .games-grid:not(.is-compact) .compact-candidates,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .compact-candidates{display:none !important}
 .games-grid:not(.is-compact) .detailed-sub-visuals,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .detailed-sub-visuals{display:flex;flex-direction:column;gap:5px}
 .games-grid:not(.is-compact) .sub-stack .sub-thumb,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .sub-stack .sub-thumb{border:0 !important;box-shadow:0 4px 10px #0007}
+
+
+/* Rank principal sempre sobre a capa do jogo, no site e nos perfis públicos. */
+.cover-wrap>.tier-badge{position:absolute;top:8px;left:8px;z-index:5;margin:0;box-shadow:0 3px 12px #0009}
+.games-grid.is-compact .cover-wrap>.tier-badge,
+body.public-profile-mode .public-games-page .games-grid.is-compact .cover-wrap>.tier-badge{top:4px;left:4px;min-width:25px;padding:3px 6px;font-size:10px;border-radius:5px}
