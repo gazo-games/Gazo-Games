@@ -833,3 +833,51 @@ body.public-profile-mode .public-games-page .games-grid.is-compact .cover-wrap>.
 body.public-profile-mode .public-games-page .main-game-heading{gap:6px;margin-bottom:8px}
 body.public-profile-mode .public-games-page .main-game-heading .game-title{text-align:center}
 .friend-view-page .friend-game-card .main-game-heading{margin-bottom:10px}
+
+
+/* Ajuste de posição: TOP primeiro; título/rank logo abaixo e acima da capa. */
+.games-grid:not(.is-compact) .game-layout,
+body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .game-layout{
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) minmax(66px,82px);
+  grid-template-rows:auto auto;
+  column-gap:12px;
+  row-gap:7px;
+  align-items:center;
+}
+.games-grid .game-layout>.rank{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:3px}
+.games-grid .game-layout>.main-game-heading{grid-column:2 / 4;grid-row:1;justify-content:flex-start;min-height:22px;margin:0;gap:6px}
+.games-grid .game-layout>.cover-wrap{grid-column:2;grid-row:2;min-width:0}
+.games-grid .game-layout>.sub-stack{grid-column:3;grid-row:2;align-self:center;min-width:0;max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.games-grid .game-layout>.sub-stack .sub-side-label{font-size:10px;text-align:center;line-height:1.2}
+.games-grid .game-layout .compact-candidates{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;margin:0}
+.games-grid .game-layout .compact-candidate{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;column-gap:5px;row-gap:3px;align-items:center;min-width:0;max-width:none}
+.games-grid .game-layout .compact-candidate>.sub-thumb,
+.games-grid .game-layout .compact-candidate>.sub-no-cover{grid-column:1;grid-row:1 / span 2;width:32px;height:45px;min-height:45px;object-fit:cover;border:0;box-shadow:none;border-radius:4px}
+.games-grid .game-layout .compact-candidate-name{grid-column:2;grid-row:1;max-width:none;font-size:9px;line-height:1.1;text-align:left;overflow-wrap:anywhere}
+.games-grid .game-layout .compact-candidate-rank{grid-column:2;grid-row:2;justify-self:start}
+.games-grid .game-layout .compact-candidate-rank .tier-badge{font-size:9px;min-width:21px;padding:2px 4px;line-height:1.1}
+.games-grid .game-layout .sub-count{align-self:center}
+.games-grid .game-layout .sub-stack-empty{display:block;min-height:1px}
+.games-grid.is-compact .game-layout{display:flex;flex-direction:column;align-items:center;gap:7px}
+.games-grid.is-compact .game-layout>.rank{order:0;align-self:center;margin:0}
+.games-grid.is-compact .game-layout>.main-game-heading{order:1;justify-content:center}
+.games-grid.is-compact .game-layout>.cover-wrap{order:2}
+.games-grid.is-compact .game-layout>.sub-stack{order:3;display:flex;width:100%;max-width:100%;align-items:center}
+.games-grid.is-compact .game-layout .compact-candidates{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:7px 5px}
+.games-grid.is-compact .game-layout .compact-candidate{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:30px;max-width:48px}
+.games-grid.is-compact .game-layout .compact-candidate>.sub-thumb,
+.games-grid.is-compact .game-layout .compact-candidate>.sub-no-cover{width:32px;height:44px;min-height:44px}
+.games-grid.is-compact .game-layout .compact-candidate-name{max-width:48px;font-size:9px;text-align:center}
+.games-grid.is-compact .game-layout .compact-candidate-rank{align-self:center}
+.games-grid.is-compact .detailed-sub-visuals,
+.games-grid .sub-label,.games-grid .sub-names{display:none!important}
+@media(max-width:950px){
+ .games-grid:not(.is-compact) .game-layout{grid-template-columns:32px minmax(0,1fr) minmax(58px,70px);column-gap:9px}
+ .games-grid .game-layout .compact-candidate{grid-template-columns:28px minmax(0,1fr);column-gap:4px}
+ .games-grid .game-layout .compact-candidate>.sub-thumb,
+ .games-grid .game-layout .compact-candidate>.sub-no-cover{width:28px;height:40px;min-height:40px}
+}
+@media(max-width:560px){
+ .games-grid:not(.is-compact) .game-layout{grid-template-columns:38px minmax(0,1fr) minmax(62px,82px);column-gap:8px}
+}
