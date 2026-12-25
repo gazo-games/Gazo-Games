@@ -821,3 +821,15 @@ body small{font-size:13px}
 .cover-wrap>.tier-badge{position:absolute;top:8px;left:8px;z-index:5;margin:0;box-shadow:0 3px 12px #0009}
 .games-grid.is-compact .cover-wrap>.tier-badge,
 body.public-profile-mode .public-games-page .games-grid.is-compact .cover-wrap>.tier-badge{top:4px;left:4px;min-width:25px;padding:3px 6px;font-size:10px;border-radius:5px}
+
+/* Título e classificação do jogo principal ficam acima da capa, fora da imagem. */
+.main-game-heading{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:0 0 9px;min-width:0}
+.main-game-heading .game-title{margin:0;text-align:center;min-width:0}
+.main-game-heading>.tier-badge{position:static;display:inline-flex;flex:none;margin:0;box-shadow:none}
+.cover-wrap>.tier-badge{display:none !important}
+.games-grid.is-compact .main-game-heading{gap:4px;margin-bottom:5px}
+.games-grid.is-compact .main-game-heading .game-title{font-size:11px;margin:0}
+.games-grid.is-compact .main-game-heading>.tier-badge{font-size:9px;min-width:24px;padding:2px 5px}
+body.public-profile-mode .public-games-page .main-game-heading{gap:6px;margin-bottom:8px}
+body.public-profile-mode .public-games-page .main-game-heading .game-title{text-align:center}
+.friend-view-page .friend-game-card .main-game-heading{margin-bottom:10px}
