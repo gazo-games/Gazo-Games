@@ -913,3 +913,10 @@ body.public-profile-mode .public-games-page .games-grid.is-compact .game-layout 
 /* Perfil público: duas colunas por padrão e seletor por perfil de 2 a 10 jogos por linha. */
 body.public-profile-mode .public-games-page .games-grid,
 body.public-profile-mode .public-games-page .games-grid.is-compact{grid-template-columns:repeat(var(--compact-columns,2),minmax(0,1fr)) !important;}
+
+
+/* Perfil público: modo detalhado igual ao ranking principal. */
+body.public-profile-mode .public-games-page .public-detailed-title{display:block;}
+body.public-profile-mode .public-games-page .main-game-heading{display:none;}
+body.public-profile-mode .public-games-page .games-grid.is-compact .public-detailed-title{display:none;}
+body.public-profile-mode .public-games-page .games-grid.is-compact .main-game-heading{display:flex;}
