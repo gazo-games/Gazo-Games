@@ -920,3 +920,44 @@ body.public-profile-mode .public-games-page .public-detailed-title{display:block
 body.public-profile-mode .public-games-page .main-game-heading{display:none;}
 body.public-profile-mode .public-games-page .games-grid.is-compact .public-detailed-title{display:none;}
 body.public-profile-mode .public-games-page .games-grid.is-compact .main-game-heading{display:flex;}
+
+
+/* Correção do perfil público: garantir a capa do jogo principal no modo detalhado. */
+body.public-profile-mode .public-games-page .public-game-card .game-layout{
+  display:grid !important;
+  grid-template-columns:38px minmax(0,1fr) 82px !important;
+  gap:12px !important;
+  align-items:center !important;
+}
+body.public-profile-mode .public-games-page .public-game-card .cover-wrap{
+  display:block !important;
+  position:relative !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  aspect-ratio:2/3 !important;
+  height:auto !important;
+  overflow:hidden !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+body.public-profile-mode .public-games-page .public-game-card .cover-wrap .main-cover{
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  object-fit:cover !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .public-game-card .game-layout{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:7px !important;
+}
+body.public-profile-mode .public-games-page .games-grid.is-compact .public-game-card .cover-wrap{
+  width:100% !important;
+  max-width:112px !important;
+  aspect-ratio:2/3 !important;
+}
