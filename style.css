@@ -804,3 +804,14 @@ body small{font-size:13px}
   .ranking-view-controls label{font-size:13px}
   .public-games-heading h1,.profile-section-heading h1{font-size:25px}
 }
+
+.games-grid.is-compact .compact-candidates,body.public-profile-mode .public-games-page .games-grid.is-compact .compact-candidates{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:7px 5px;width:100%;margin-top:3px}
+.games-grid.is-compact .compact-candidate,body.public-profile-mode .public-games-page .games-grid.is-compact .compact-candidate{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:30px;max-width:48px}
+.games-grid.is-compact .compact-candidate .sub-thumb,body.public-profile-mode .public-games-page .games-grid.is-compact .compact-candidate .sub-thumb{display:block;width:32px;height:44px;object-fit:cover;border:0 !important;outline:0;box-shadow:none;border-radius:4px}
+.games-grid.is-compact .compact-candidate .sub-no-cover,body.public-profile-mode .public-games-page .games-grid.is-compact .compact-candidate .sub-no-cover{width:32px;height:44px;min-height:44px;padding:2px;border:0;box-shadow:none;font-size:9px}
+.games-grid.is-compact .compact-candidate-name,body.public-profile-mode .public-games-page .games-grid.is-compact .compact-candidate-name{max-width:48px;color:var(--muted);font-size:9px;font-weight:800;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.games-grid.is-compact .compact-candidate-rank .tier-badge{display:inline-flex;min-width:22px;justify-content:center;padding:2px 4px;border-radius:5px;font-size:9px;line-height:1.2}
+.games-grid.is-compact .detailed-sub-visuals,.games-grid.is-compact .sub-names,.games-grid.is-compact .sub-label,body.public-profile-mode .public-games-page .games-grid.is-compact .detailed-sub-visuals,body.public-profile-mode .public-games-page .games-grid.is-compact .sub-names,body.public-profile-mode .public-games-page .games-grid.is-compact .sub-label{display:none !important}
+.games-grid:not(.is-compact) .compact-candidates,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .compact-candidates{display:none !important}
+.games-grid:not(.is-compact) .detailed-sub-visuals,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .detailed-sub-visuals{display:flex;flex-direction:column;gap:5px}
+.games-grid:not(.is-compact) .sub-stack .sub-thumb,body.public-profile-mode .public-games-page .games-grid:not(.is-compact) .sub-stack .sub-thumb{border:0 !important;box-shadow:0 4px 10px #0007}
