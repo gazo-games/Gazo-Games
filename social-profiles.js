@@ -43,9 +43,8 @@
       const names=subs.map(s=>'<span class="candidate-name">'+safe(s.name||'Jogo sem nome')+tier(s.rank)+'</span>').join('');
       return '<article class="game-card public-game-card"><div class="game-layout"><div class="rank"><span>TOP</span>'+String(i+1).padStart(2,'0')+'</div><div class="cover-wrap">'+(g.cover?cover(g.cover,g.coverFallback,'main-cover','Capa de '+(g.name||'jogo')):'<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>')+'</div>'+(subs.length?'<aside class="sub-stack"><span class="sub-side-label">'+safe(g.subsLabel||'Candidatos')+'</span>'+visuals+(subs.length>4?'<span class="sub-count">+'+(subs.length-4)+'</span>':'')+'</aside>':'<aside class="sub-stack sub-stack-empty"></aside>')+'</div><div class="game-title">'+safe(g.name||'Jogo sem nome')+'</div>'+tier(g.rank)+(subs.length?'<div class="sub-label">'+safe(g.subsLabel||'Candidatos')+'</div><div class="sub-names">'+names+'</div>':'')+'</article>';
     }).join('');
-    const compact=payload?.rankingViewMode==='compact';
-     const columns=[4,5,6,8,10].includes(Number(payload?.rankingColumns))?Number(payload.rankingColumns):8;
-     return '<section class="friend-view-page public-games-page active'+(compact?' is-compact':'')+'" data-friend-page="games" style="--compact-columns:'+columns+'"><div class="public-games-heading"><div><p class="eyebrow">RANKING DE JOGOS</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Jogos organizados na ordem deste jogador.</p></div><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span></div>'+(games.length?'<section class="games-grid'+(compact?' is-compact':'')+'">'+cards+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
+    const columns=[4,5,6,8,10].includes(Number(payload?.rankingColumns))?Number(payload.rankingColumns):8;
+    return '<section class="friend-view-page public-games-page active" data-friend-page="games" style="--compact-columns:'+columns+'"><div class="public-games-heading"><div><p class="eyebrow">RANKING DE JOGOS</p><h1>'+safe(payload?.title||'Meu ranking de games')+'</h1><p>Jogos organizados na ordem deste jogador.</p></div><div class="public-ranking-tools"><span>'+games.length+' '+(games.length===1?'jogo':'jogos')+'</span><label>Colunas compactas <select data-public-columns aria-label="Quantidade de jogos por linha"><option value="4"'+(columns===4?' selected':'')+'>4</option><option value="5"'+(columns===5?' selected':'')+'>5</option><option value="6"'+(columns===6?' selected':'')+'>6</option><option value="8"'+(columns===8?' selected':'')+'>8</option><option value="10"'+(columns===10?' selected':'')+'>10</option></select></label><button type="button" class="public-compact-toggle" data-public-compact>Ver formato compacto</button></div></div>'+(games.length?'<section class="games-grid">'+cards+'</section>':empty('Este ranking ainda está vazio.'))+'</section>';
   }
   function renderLists(payload) {
     const lists=getLists(payload);
@@ -92,7 +91,20 @@
       const firstTab=publicMode?'games':'overview';
       host.innerHTML='<nav class="friend-profile-tabs" aria-label="Seções do perfil">'+(publicMode?'':'<button type="button" class="tab-btn" data-friend-tab="overview">Visão geral</button>')+'<button type="button" class="tab-btn" data-friend-tab="games">Ranking de Jogos</button><button type="button" class="tab-btn" data-friend-tab="lists">Listas</button><button type="button" class="tab-btn" data-friend-tab="about">Sobre Você</button></nav><div class="friend-profile-pages">'+(publicMode?'':renderOverview(ranking,lists,about))+renderRanking(ranking)+renderLists(lists)+renderAbout(about)+'</div>';
       host.querySelectorAll('[data-friend-tab]').forEach(btn=>btn.addEventListener('click',()=>setTab(btn.dataset.friendTab,host)));
-      setTab(firstTab,host);
+      if(publicMode){
+         const rankingPage=host.querySelector('[data-friend-page="games"]');
+         const compactButton=rankingPage?.querySelector('[data-public-compact]');
+         const columnsSelect=rankingPage?.querySelector('[data-public-columns]');
+         compactButton?.addEventListener('click',()=>{
+           const cardsGrid=rankingPage.querySelector('.games-grid');
+           if(!cardsGrid)return;
+           const compact=cardsGrid.classList.toggle('is-compact');
+           compactButton.textContent=compact?'Ver formato normal':'Ver formato compacto';
+           compactButton.setAttribute('aria-pressed',String(compact));
+         });
+         columnsSelect?.addEventListener('change',()=>rankingPage.style.setProperty('--compact-columns',String([4,5,6,8,10].includes(Number(columnsSelect.value))?Number(columnsSelect.value):8)));
+       }
+       setTab(firstTab,host);
       bindImageFallbacks(host);
       dialog.style.setProperty('--red',ranking.theme||'#e44747');
     } catch(error) {
