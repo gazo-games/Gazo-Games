@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s);
 const grid = $('#gamesGrid'), dialog = $('#gameDialog'), form = $('#gameForm');
 let games = [], editingId = null, draftSubs = [], mainImageData = null, mainImageFallback = null, toastTimer;
+let rankingViewMode = 'detailed', rankingColumns = 8;
 
 function uid(){return 'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function showToast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2300)}
@@ -22,8 +23,8 @@ async function uploadGameCover(file, gameId, label='cover'){
   return publicData.publicUrl;
 }
 function readOptimizedImage(file){return new Promise((resolve,reject)=>{if(!file){resolve(null);return}if(!file.type.startsWith('image/')){reject(new Error('Escolha um arquivo de imagem.'));return}if(file.size>20*1024*1024){reject(new Error('Escolha uma imagem de até 20 MB.'));return}const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Não foi possível abrir a imagem.'));img.onload=()=>{const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.84))};img.src=reader.result};reader.readAsDataURL(file)})}
-function save(){try{localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify({title:$('#rankingTitle').textContent.trim(),games}));showToast('Ranking salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Talvez as imagens sejam grandes demais.')}} 
-function load(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];if(d.title)$('#rankingTitle').textContent=d.title}catch(e){games=[]}render()}
+function save(){try{localStorage.setItem((window.gazoStorageKey || 'gameRankingData'),JSON.stringify({title:$('#rankingTitle').textContent.trim(),games,rankingViewMode,rankingColumns}));window.dispatchEvent(new Event('gazo:local-save'));showToast('Ranking salvo neste aparelho!')}catch(e){showToast('Não foi possível salvar. Talvez as imagens sejam grandes demais.')}} 
+function load(){try{const d=JSON.parse(localStorage.getItem((window.gazoStorageKey || 'gameRankingData'))||'{}');games=Array.isArray(d.games)?d.games:[];if(d.title)$('#rankingTitle').textContent=d.title;rankingViewMode=d.rankingViewMode==='compact'?'compact':'detailed';rankingColumns=[4,5,6,8,10].includes(Number(d.rankingColumns))?Number(d.rankingColumns):8}catch(e){games=[];rankingViewMode='detailed';rankingColumns=8}render()}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const tierValues=['S+','S','A+','A','B+','B','C+','C','D','E','F','N'];
 function tierClass(value){return tierValues.includes(value)?'tier-'+value.replace('+','plus'):''}
@@ -31,6 +32,13 @@ function tierBadge(value){return value?`<span class="tier-badge ${tierClass(valu
 function tierSelect(value='',attrs=''){return `<select ${attrs}>${['','S+','S','A+','A','B+','B','C+','C','D','E','F','N'].map(v=>`<option value="${v}" ${value===v?'selected':''}>${v||'Sem classificação'}</option>`).join('')}</select>`}
 function render(){
   grid.innerHTML='';$('#gameCount').textContent=`${games.length} ${games.length===1?'jogo':'jogos'} no ranking`;
+  grid.classList.toggle('is-compact',rankingViewMode==='compact');
+  grid.style.setProperty('--compact-columns',String(rankingColumns));
+  const modeControl=$('#rankingViewMode'),columnControl=$('#rankingColumns'),columnLabel=$('#rankingColumnsLabel');
+  if(modeControl)modeControl.value=rankingViewMode;
+  if(columnControl)columnControl.value=String(rankingColumns);
+  if(columnControl)columnControl.disabled=rankingViewMode!=='compact';
+  if(columnLabel)columnLabel.classList.toggle('is-disabled',rankingViewMode!=='compact');
   $('#emptyState').classList.toggle('show',games.length===0);
   games.forEach((g,i)=>{
     const card=document.createElement('article');card.className='game-card';
@@ -44,6 +52,8 @@ function render(){
     grid.appendChild(card);
   });
 }
+$('#rankingViewMode').addEventListener('change',e=>{rankingViewMode=e.target.value==='compact'?'compact':'detailed';render();save()});
+$('#rankingColumns').addEventListener('change',e=>{const value=Number(e.target.value);rankingColumns=[4,5,6,8,10].includes(value)?value:8;render();save()});
 function openEditor(id=null){
   editingId=id;const g=id?games.find(x=>x.id===id):null;
   $('#dialogTitle').textContent=g?'Editar jogo':'Adicionar jogo';$('#gameName').value=g?.name||'';$('#gameCover').value='';$('#catalogQuery').value='';$('#catalogResults').innerHTML='';$('#catalogStatus').textContent='Ou pule a pesquisa e preencha os dados manualmente abaixo.';mainImageData=g?.cover||null;mainImageFallback=g?.coverFallback||null;
