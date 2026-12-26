@@ -922,26 +922,34 @@ body.public-profile-mode .public-games-page .games-grid.is-compact .public-detai
 body.public-profile-mode .public-games-page .games-grid.is-compact .main-game-heading{display:flex;}
 
 
-/* Correção do perfil público: garantir a capa do jogo principal no modo detalhado. */
+/* Perfil público: posicionamento explícito da capa principal no modo detalhado. */
 body.public-profile-mode .public-games-page .public-game-card .game-layout{
   display:grid !important;
   grid-template-columns:38px minmax(0,1fr) 82px !important;
+  grid-template-rows:auto !important;
   gap:12px !important;
   align-items:center !important;
 }
-body.public-profile-mode .public-games-page .public-game-card .cover-wrap{
+body.public-profile-mode .public-games-page .public-game-card .game-layout>.rank{
+  grid-column:1 !important;
+  grid-row:1 !important;
+}
+body.public-profile-mode .public-games-page .public-game-card .game-layout>.cover-wrap{
   display:block !important;
+  grid-column:2 !important;
+  grid-row:1 !important;
   position:relative !important;
   width:100% !important;
   min-width:0 !important;
-  max-width:none !important;
-  aspect-ratio:2/3 !important;
+  max-width:190px !important;
+  justify-self:center !important;
+  aspect-ratio:7/9 !important;
   height:auto !important;
   overflow:hidden !important;
   visibility:visible !important;
   opacity:1 !important;
 }
-body.public-profile-mode .public-games-page .public-game-card .cover-wrap .main-cover{
+body.public-profile-mode .public-games-page .public-game-card .game-layout>.cover-wrap>.main-cover{
   display:block !important;
   width:100% !important;
   height:100% !important;
@@ -950,13 +958,17 @@ body.public-profile-mode .public-games-page .public-game-card .cover-wrap .main-
   visibility:visible !important;
   opacity:1 !important;
 }
+body.public-profile-mode .public-games-page .public-game-card .game-layout>.sub-stack{
+  grid-column:3 !important;
+  grid-row:1 !important;
+}
 body.public-profile-mode .public-games-page .games-grid.is-compact .public-game-card .game-layout{
   display:flex !important;
   flex-direction:column !important;
   align-items:center !important;
   gap:7px !important;
 }
-body.public-profile-mode .public-games-page .games-grid.is-compact .public-game-card .cover-wrap{
+body.public-profile-mode .public-games-page .games-grid.is-compact .public-game-card .game-layout>.cover-wrap{
   width:100% !important;
   max-width:112px !important;
   aspect-ratio:2/3 !important;
