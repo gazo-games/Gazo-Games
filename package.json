@@ -1,0 +1,8 @@
+{
+  "name": "gazo-games",
+  "private": true,
+  "description": "Testes automatizados do GAZO GAMES. O site em si continua sendo HTML/JS puro, sem build — isto aqui só roda em desenvolvimento.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
