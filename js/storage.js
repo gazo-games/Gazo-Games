@@ -5,18 +5,19 @@
 
 let games = [], customLists = [], aboutAnswers = {};
 let aboutQuestions = ['Paixão recente','Franquia favorita','Melhor trilha sonora','Protagonista favorito','Coadjuvante favorito','Antagonista favorito','Melhor história','Melhor gameplay','Não jogou, mas gostaria','Você ama, todos odeiam','Você odeia, todos amam','Melhor arte/visual','Maior surpresa','Maior decepção','Jogo da infância','Jogo relaxante','Jogo estressante','Sempre joga de novo'];
-let rankingViewMode = 'detailed', rankingColumns = 8;
 
 function storageKey(){ return window.gazoStorageKey || 'gameRankingData' }
 function themeKey(){ return window.gazoThemeKey || 'gazoTheme' }
 
+// rankingViewMode/rankingColumns (js/ranking.js) não entram aqui: no site de
+// hoje eles já não são salvos nem recarregados entre sessões, só duram
+// enquanto a aba está aberta. Mantido assim de propósito, igual já estava.
 function currentPayload(){
   return {
     format:'gazo-games-backup', version:2,
     title:$('#rankingTitle').textContent.trim(),
     games, customLists, aboutQuestions, aboutAnswers,
-    theme: localStorage.getItem(themeKey()) || '#e44747',
-    rankingViewMode, rankingColumns
+    theme: localStorage.getItem(themeKey()) || '#e44747'
   };
 }
 
@@ -43,11 +44,9 @@ function load(){
     aboutAnswers=d.aboutAnswers&&typeof d.aboutAnswers==='object'?d.aboutAnswers:{};
     if(Array.isArray(d.aboutQuestions)&&d.aboutQuestions.length) aboutQuestions=d.aboutQuestions.map(q=>String(q||'').trim()).filter(Boolean);
     if(d.title) $('#rankingTitle').textContent=d.title;
-    rankingViewMode = d.rankingViewMode==='compact' ? 'compact' : 'detailed';
-    rankingColumns = [4,5,6,8,10].includes(Number(d.rankingColumns)) ? Number(d.rankingColumns) : 8;
     applyTheme(d.theme || localStorage.getItem(themeKey()) || '#e44747');
   }catch(e){
-    games=[];customLists=[];aboutAnswers={};rankingViewMode='detailed';rankingColumns=8;
+    games=[];customLists=[];aboutAnswers={};
   }
   render(); renderLists(); renderAbout();
 }

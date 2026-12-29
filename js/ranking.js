@@ -2,23 +2,23 @@
    alternância entre visualização detalhada/compacta e exportação de imagem. */
 const grid = $('#gamesGrid'), dialog = $('#gameDialog'), form = $('#gameForm');
 let editingId = null, draftSubs = [], mainImageData = null, mainImageFallback = null;
-let editMode = false, listViewMode = false;
+let rankingViewMode = 'detailed', rankingColumns = 8, editMode = false, listViewMode = false;
 
 function render(){
   grid.innerHTML='';$('#gameCount').textContent=`${games.length} ${games.length===1?'jogo':'jogos'} no ranking`;
-  $('#emptyState').classList.toggle('show',games.length===0);
   grid.classList.toggle('is-compact',rankingViewMode==='compact');
   grid.classList.toggle('is-editing',editMode);
   grid.classList.toggle('is-list-view',listViewMode);
-  grid.style.setProperty('--compact-columns',String(rankingColumns));
   const editToggle=$('#rankingEditMode'),listToggle=$('#rankingListView');
   if(editToggle){editToggle.textContent=editMode?'Concluir edição':'Editar';editToggle.setAttribute('aria-pressed',String(editMode));}
   if(listToggle){listToggle.setAttribute('aria-pressed',String(listViewMode));listToggle.textContent=listViewMode?'Visualização em grade':'Visualização em lista';}
+  grid.style.setProperty('--compact-columns',String(rankingColumns));
   const modeControl=$('#rankingViewMode'),columnControl=$('#rankingColumns'),columnLabel=$('#rankingColumnsLabel');
   if(modeControl)modeControl.value=rankingViewMode;
   if(columnControl)columnControl.value=String(rankingColumns);
   if(columnControl)columnControl.disabled=rankingViewMode!=='compact';
   if(columnLabel)columnLabel.classList.toggle('is-disabled',rankingViewMode!=='compact');
+  $('#emptyState').classList.toggle('show',games.length===0);
 
   games.forEach((g,i)=>{
     const card=document.createElement('article');card.className='game-card';
@@ -26,8 +26,8 @@ function render(){
     const subVisuals=subs.slice(0,4).map(s=>s.cover
       ? `<img class="sub-thumb" src="${esc(s.cover)}" data-fallback="${esc(s.coverFallback||'')}" title="${esc(s.name||'Candidato')}" alt="Capa de ${esc(s.name||'Candidato')}">`
       : `<div class="sub-no-cover" title="${esc(s.name||'Candidato')}">${esc((s.name||'Candidato').slice(0,2).toUpperCase())}</div>`).join('');
-    const candidateNames=subs.map(s=>`<span class="candidate-name">${esc(s.name||'Jogo sem nome')}${tierBadge(s.rank||'')}</span>`).join('');
     const compactCandidates=subs.map(s=>`<div class="compact-candidate" title="${esc(s.name||'Jogo sem nome')}">${s.cover?`<img class="sub-thumb" src="${esc(s.cover)}" data-fallback="${esc(s.coverFallback||'')}" alt="Capa de ${esc(s.name||'Candidato')}">`:`<div class="sub-no-cover">${esc(candidateAbbr(s.name||''))}</div>`}<span class="compact-candidate-meta"><span class="compact-candidate-name">${esc(candidateAbbr(s.name||''))}</span>${s.rank?`<span class="compact-candidate-rank">${tierBadge(s.rank)}</span>`:''}</span></div>`).join('');
+    const candidateNames=subs.map(s=>`<span class="candidate-name">${esc(s.name||'Jogo sem nome')}${tierBadge(s.rank||'')}</span>`).join('');
 
     if(rankingViewMode==='compact'){
       card.innerHTML=`<div class="game-layout"><div class="rank"><span>TOP</span>${String(i+1).padStart(2,'0')}</div><div class="main-game-heading"><div class="game-title">${esc(g.name)}</div>${tierBadge(g.rank||'')}</div><div class="cover-wrap">${g.cover?`<img class="main-cover" src="${esc(g.cover)}" data-fallback="${esc(g.coverFallback||'')}" alt="Capa de ${esc(g.name)}">`:`<div class="cover-placeholder">CAPA NÃO<br>ADICIONADA</div>`}</div>${subs.length?`<aside class="sub-stack" aria-label="Capas da seção"><span class="sub-side-label">${esc(g.subsLabel||'Candidatos')}</span><div class="compact-candidates">${compactCandidates}</div>${subs.length>4?`<span class="sub-count">+${subs.length-4}</span>`:''}</aside>`:`<aside class="sub-stack sub-stack-empty"></aside>`}</div><div class="card-actions"><button class="icon-btn" data-action="edit" data-id="${esc(g.id)}">Editar</button><button class="icon-btn" data-action="up" data-id="${esc(g.id)}" ${i===0?'disabled':''}>↑</button><button class="icon-btn" data-action="down" data-id="${esc(g.id)}" ${i===games.length-1?'disabled':''}>↓</button><button class="icon-btn" data-action="delete" data-id="${esc(g.id)}">Excluir</button></div>`;

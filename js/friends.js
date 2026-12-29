@@ -1,111 +1,95 @@
-/* GAZO GAMES — aba Amigos: busca de pessoas e pedidos de amizade. */
+/* GAZO GAMES — sistema de amizades: pesquisa de jogadores, pedidos
+   pendentes e lista de amigos. */
 (() => {
   const client = window.gazoAuth;
   if (!client) return;
-  const $f = (id) => document.getElementById(id);
-  const resultsEl = $f('friendSearchResults'), listEl = $f('friendsList'), statusEl = $f('friendSearchStatus');
-  let searchTimer = null, currentUser = null;
-
-  const avatar = (p) => p.avatar_url ? `<img class="friend-avatar" src="${esc(p.avatar_url)}" alt="">` : `<div class="friend-avatar friend-avatar-fallback">${esc((p.display_name || p.username || '?').slice(0, 1).toUpperCase())}</div>`;
-  const personMeta = (p) => p.username ? `@${esc(p.username)}` : 'Usuário GAZO';
+  const $f = id => document.getElementById(id);
+  const state = { user: null, busy: false };
+  const avatar = (profile) => profile.avatar_url ? `<img class="friend-avatar" src="${esc(profile.avatar_url)}" alt="">` : `<span class="friend-avatar friend-avatar-fallback">${esc((profile.display_name||profile.username||'?').slice(0,1).toUpperCase())}</span>`;
+  const personName = p => esc(p.display_name || p.username || 'Jogador');
+  const personMeta = p => p.username ? `@${esc(p.username)}` : 'Usuário GAZO';
+  const setStatus = (message, error=false) => { const el=$f('friendSearchStatus'); if(el){el.textContent=message;el.classList.toggle('is-error',error);} };
+  const empty = msg => `<p class="friend-empty">${msg}</p>`;
 
   async function loadFriendData() {
-    const { data: { user } } = await client.auth.getUser();
+    const {data:{user}} = await client.auth.getUser();
     if (!user) return;
-    currentUser = user;
-    const { data, error } = await client.from('friendships').select('id, status, requester_id, addressee_id, requester:profiles!friendships_requester_id_fkey(id, username, display_name, avatar_url), addressee:profiles!friendships_addressee_id_fkey(id, username, display_name, avatar_url)').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
-    if (error) { listEl.innerHTML = '<p class="friend-empty">Não foi possível carregar seus amigos.</p>'; return; }
-    renderFriendsList(data || []);
+    state.user=user;
+    const {data: rows, error} = await client.from('friendships').select('id,requester_id,addressee_id,status,created_at').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`).order('created_at',{ascending:false});
+    if(error) throw error;
+    const records=rows||[];
+    const ids=[...new Set(records.flatMap(r=>[r.requester_id,r.addressee_id]).filter(id=>id!==user.id))];
+    let people=[];
+    if(ids.length){const result=await client.from('profiles').select('id,username,display_name,avatar_url,bio').in('id',ids);if(result.error)throw result.error;people=result.data||[];}
+    const byId=new Map(people.map(p=>[p.id,p]));
+    const incoming=records.filter(r=>r.status==='pending'&&r.addressee_id===user.id);
+    const outgoing=records.filter(r=>r.status==='pending'&&r.requester_id===user.id);
+    const friends=records.filter(r=>r.status==='accepted');
+    $f('incomingCount').textContent=incoming.length;$f('outgoingCount').textContent=outgoing.length;$f('friendsCount').textContent=friends.length;
+    $f('incomingRequests').innerHTML=incoming.length?incoming.map(r=>{const p=byId.get(r.requester_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-primary btn-small" data-friend-action="accept" data-id="${r.id}">Aceitar</button><button class="btn btn-ghost btn-small" data-friend-action="decline" data-id="${r.id}">Recusar</button></div></article>`}).join(''):empty('Nenhuma solicitação recebida.');
+    $f('outgoingRequests').innerHTML=outgoing.length?outgoing.map(r=>{const p=byId.get(r.addressee_id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><span class="friend-pending">Pendente</span></article>`}).join(''):empty('Nenhuma solicitação enviada.');
+    $f('friendsList').innerHTML=friends.length?friends.map(r=>{const id=r.requester_id===user.id?r.addressee_id:r.requester_id,p=byId.get(id)||{};return `<article class="friend-row">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-ghost btn-small" data-view-profile="${id}">Ver perfil</button><button class="btn btn-ghost btn-small" data-friend-action="remove" data-id="${r.id}">Remover</button></div></article>`}).join(''):empty('Você ainda não adicionou amigos.');
   }
 
-  function renderFriendsList(rows) {
-    listEl.innerHTML = '';
-    if (!rows.length) { listEl.innerHTML = '<p class="friend-empty">Você ainda não tem amigos ou pedidos. Use a busca acima para encontrar pessoas.</p>'; return; }
-    const accepted = rows.filter(r => r.status === 'accepted');
-    const incoming = rows.filter(r => r.status === 'pending' && r.addressee_id === currentUser.id);
-    const outgoing = rows.filter(r => r.status === 'pending' && r.requester_id === currentUser.id);
-    if (incoming.length) {
-      const section = document.createElement('div'); section.className = 'friend-section';
-      section.innerHTML = '<h3>Pedidos recebidos</h3>';
-      incoming.forEach(r => {
-        const p = r.requester;
-        const row = document.createElement('div'); row.className = 'friend-row';
-        row.innerHTML = `${avatar(p)}<div class="friend-info"><strong>${esc(p.display_name || p.username || 'Jogador')}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-ghost" data-accept="${esc(r.id)}">Aceitar</button><button class="btn btn-ghost" data-decline="${esc(r.id)}">Recusar</button></div>`;
-        section.appendChild(row);
-      });
-      listEl.appendChild(section);
-    }
-    if (accepted.length) {
-      const section = document.createElement('div'); section.className = 'friend-section';
-      section.innerHTML = '<h3>Seus amigos</h3>';
-      accepted.forEach(r => {
-        const p = r.requester_id === currentUser.id ? r.addressee : r.requester;
-        const row = document.createElement('div'); row.className = 'friend-row';
-        row.innerHTML = `${avatar(p)}<div class="friend-info"><strong>${esc(p.display_name || p.username || 'Jogador')}</strong><small>${personMeta(p)}</small></div><div class="friend-actions">${p.username ? `<a class="btn btn-ghost" href="?perfil=${encodeURIComponent(p.username)}">Ver perfil</a>` : ''}<button class="btn btn-ghost" data-remove="${esc(r.id)}">Remover</button></div>`;
-        section.appendChild(row);
-      });
-      listEl.appendChild(section);
-    }
-    if (outgoing.length) {
-      const section = document.createElement('div'); section.className = 'friend-section';
-      section.innerHTML = '<h3>Pedidos enviados</h3>';
-      outgoing.forEach(r => {
-        const p = r.addressee;
-        const row = document.createElement('div'); row.className = 'friend-row';
-        row.innerHTML = `${avatar(p)}<div class="friend-info"><strong>${esc(p.display_name || p.username || 'Jogador')}</strong><small>${personMeta(p)}</small></div><div class="friend-actions"><button class="btn btn-ghost" data-cancel="${esc(r.id)}">Cancelar</button></div>`;
-        section.appendChild(row);
-      });
-      listEl.appendChild(section);
-    }
+  async function searchPeople() {
+    const q=$f('friendSearchInput').value.trim().replace(/^@/,'');
+    $f('friendSearchResults').innerHTML='';
+    if(q.length<2){setStatus('Digite pelo menos 2 caracteres para pesquisar.',true);return;}
+    const button=$f('friendSearchBtn');button.disabled=true;setStatus('Procurando jogadores...');
+    try {
+      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error('Entre na sua conta para procurar amigos.');
+      const [byUsername,byDisplay]=await Promise.all([
+        client.from('profiles').select('id,username,display_name,avatar_url,bio').ilike('username',`%${q}%`).neq('id',user.id).limit(15),
+        client.from('profiles').select('id,username,display_name,avatar_url,bio').ilike('display_name',`%${q}%`).neq('id',user.id).limit(15)
+      ]);
+      if(byUsername.error)throw byUsername.error;if(byDisplay.error)throw byDisplay.error;
+      const people=[...new Map([...(byUsername.data||[]),...(byDisplay.data||[])].map(p=>[p.id,p])).values()].slice(0,15);
+      if(!people.length){setStatus('Nenhum jogador encontrado. Confira a escrita do nome.');return;}
+      const {data:rels,error:relError}=await client.from('friendships').select('requester_id,addressee_id,status').or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+      if(relError)throw relError;
+      const relByOther=new Map((rels||[]).map(r=>[r.requester_id===user.id?r.addressee_id:r.requester_id,r]));
+      $f('friendSearchResults').innerHTML=people.map(p=>{const rel=relByOther.get(p.id);let action='';
+        if(rel?.status==='accepted') action='<span class="friend-state">Amigos</span>';
+        else if(rel?.status==='pending'&&rel.requester_id===user.id) action='<span class="friend-state">Solicitação enviada</span>';
+        else if(rel?.status==='pending') action='<span class="friend-state">Enviou uma solicitação</span>';
+        else action=`<button class="btn btn-primary btn-small" data-friend-add="${p.id}">＋ Adicionar amigo</button>`;
+        return `<article class="friend-row search-person">${avatar(p)}<div class="friend-person"><strong>${personName(p)}</strong><small>${personMeta(p)}</small>${p.bio?`<small class="friend-bio">${esc(p.bio)}</small>`:''}</div><div class="friend-actions"><button class="btn btn-ghost btn-small" data-view-profile="${p.id}">Ver perfil</button>${action}</div></article>`;
+      }).join('');
+      setStatus(`${people.length} jogador(es) encontrado(s).`);
+    } catch(error){setStatus(error.message||'Não foi possível pesquisar.',true);}
+    finally{button.disabled=false;}
   }
 
-  async function searchPeople(query) {
-    if (!query) { resultsEl.innerHTML = ''; statusEl.textContent = ''; return; }
-    statusEl.textContent = 'Pesquisando...';
-    const { data, error } = await client.from('profiles').select('id, username, display_name, avatar_url, bio').ilike('username', `%${query}%`).limit(10);
-    if (error) { statusEl.textContent = 'Não foi possível pesquisar agora.'; return; }
-    const people = (data || []).filter(p => p.id !== currentUser?.id);
-    if (!people.length) { statusEl.textContent = 'Nenhum jogador encontrado com esse nome.'; resultsEl.innerHTML = ''; return; }
-    statusEl.textContent = '';
-    resultsEl.innerHTML = '';
-    people.forEach(p => {
-      const row = document.createElement('div'); row.className = 'friend-row';
-      row.innerHTML = `${avatar(p)}<div class="friend-info"><strong>${esc(p.display_name || p.username || 'Jogador')}</strong><small>${personMeta(p)}</small>${p.bio ? `<small class="friend-bio">${esc(p.bio)}</small>` : ''}</div><div class="friend-actions"><button class="btn btn-ghost" data-friend-add="${esc(p.id)}">Adicionar</button></div>`;
-      resultsEl.appendChild(row);
-    });
-  }
-
-  $f('friendSearchInput')?.addEventListener('input', (e) => {
-    clearTimeout(searchTimer);
-    const value = e.target.value.trim();
-    searchTimer = setTimeout(() => searchPeople(value), 350);
+  $f('friendSearchBtn').addEventListener('click',searchPeople);
+  $f('friendSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchPeople();}});
+  $f('friendSearchResults').addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-friend-add]');if(!btn)return;
+    btn.disabled=true;
+    try{
+      const {data:{user}}=await client.auth.getUser();if(!user)throw new Error('Sua sessão expirou. Entre novamente.');
+      const target=btn.dataset.friendAdd;
+      if(target===user.id)throw new Error('Você não pode adicionar a si mesmo.');
+      const {data:existing,error:checkError}=await client.from('friendships').select('id,status').or(`and(requester_id.eq.${user.id},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${user.id})`).limit(1);
+      if(checkError)throw checkError;
+      if(existing?.[0]?.status==='accepted')throw new Error('Vocês já são amigos.');
+      if(existing?.[0]?.status==='pending')throw new Error('Já existe uma solicitação entre vocês.');
+      if(existing?.[0]?.status==='declined'){const {error}=await client.from('friendships').delete().eq('id',existing[0].id);if(error)throw error;}
+      const {error}=await client.from('friendships').insert({requester_id:user.id,addressee_id:target,status:'pending'});if(error)throw error;
+      btn.replaceWith(Object.assign(document.createElement('span'),{className:'friend-state',textContent:'Solicitação enviada'}));
+      setStatus('Solicitação de amizade enviada!');await loadFriendData();
+    }catch(error){setStatus(error.message||'Não foi possível enviar a solicitação.',true);btn.disabled=false;}
   });
-
-  document.addEventListener('click', async (e) => {
-    const add = e.target.closest('[data-friend-add]');
-    const accept = e.target.closest('[data-accept]');
-    const decline = e.target.closest('[data-decline]');
-    const cancel = e.target.closest('[data-cancel]');
-    const remove = e.target.closest('[data-remove]');
-    if (add) {
-      const { data: { user } } = await client.auth.getUser();
-      if (!user) return;
-      const target = add.dataset.friendAdd;
-      try {
-        if (target === user.id) throw new Error('Você não pode adicionar a si mesmo.');
-        const { error } = await client.from('friendships').insert({ requester_id: user.id, addressee_id: target, status: 'pending' });
-        if (error) throw error;
-        showToast('Pedido de amizade enviado!');
-        add.disabled = true; add.textContent = 'Enviado';
-      } catch (err) { showToast(err.message?.includes('duplicate') ? 'Vocês já têm um pedido ou amizade.' : (err.message || 'Não foi possível enviar o pedido.')); }
-      return;
-    }
-    if (accept) { await client.from('friendships').update({ status: 'accepted' }).eq('id', accept.dataset.accept); loadFriendData(); return; }
-    if (decline) { await client.from('friendships').delete().eq('id', decline.dataset.decline); loadFriendData(); return; }
-    if (cancel) { await client.from('friendships').delete().eq('id', cancel.dataset.cancel); loadFriendData(); return; }
-    if (remove) { if (confirm('Remover este amigo?')) { await client.from('friendships').delete().eq('id', remove.dataset.remove); loadFriendData(); } return; }
-  });
-
-  document.querySelectorAll('[data-tab="friends"]').forEach(btn => btn.addEventListener('click', loadFriendData));
-  client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN') loadFriendData(); });
+  document.querySelectorAll('#incomingRequests,#friendsList').forEach(host=>host.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-friend-action]');if(!btn)return;
+    const action=btn.dataset.friendAction;btn.disabled=true;
+    try{
+      let result;
+      if(action==='accept'||action==='decline') result=await client.from('friendships').update({status:action==='accept'?'accepted':'declined',updated_at:new Date().toISOString()}).eq('id',btn.dataset.id).eq('status','pending');
+      else if(action==='remove') {if(!confirm('Remover esta amizade?')){btn.disabled=false;return;}result=await client.from('friendships').delete().eq('id',btn.dataset.id);}
+      if(result?.error)throw result.error;
+      await loadFriendData();
+    }catch(error){showToast(error.message||'Não foi possível atualizar a amizade.');btn.disabled=false;}
+  }));
+  document.querySelector('[data-tab="friends"]')?.addEventListener('click',()=>loadFriendData().catch(e=>setStatus(e.message,true)));
+  client.auth.onAuthStateChange((event,session)=>{if(session?.user)loadFriendData().catch(()=>{});});
 })();
